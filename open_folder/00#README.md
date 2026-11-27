@@ -47,4 +47,4 @@ In my free time I am also experimenting with different Linux distros. (ricing is
 <a href="projects/Arch Desktop.md" class="learnmore">Projects</a>
 <a href="skills/languages.md" class="learnmore">Languages</a>
 <a href="skills/software.md" class="learnmore">Software</a>
-<a href="legal/imprint.html" class="learnmore">Legal Stuff</a>
+<a href="/rss.xml" class="learnmore" target="_blank" rel="noopener noreferrer">RSS Feed</a>

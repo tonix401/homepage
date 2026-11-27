@@ -4,8 +4,9 @@ import { defineConfig, type Plugin, type ResolvedConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { openFolderPlugin } from "./src/services/FilesConverterService.ts";
 import { gitLogPlugin } from "./src/services/gitLog.ts";
+import { rssPlugin } from "./src/services/rss.ts";
 import { seoPlugin } from "./src/services/seo.ts";
-import { configuration, seo } from "./vscode_website.config.ts";
+import { configuration, rss, seo } from "./vscode_website.config.ts";
 
 /**
  * Every route lives at `/?…`, so nothing here is load-bearing for links. It
@@ -71,6 +72,7 @@ export default defineConfig({
     react(),
     openFolderPlugin(configuration),
     seoPlugin(seo),
+    rssPlugin(rss, configuration),
     gitLogPlugin(),
     spaFallbackPlugin(),
   ],

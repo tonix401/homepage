@@ -1,4 +1,5 @@
 import { type OpenFolderPluginOptions } from "./src/services/FilesConverterService.ts";
+import { type RssOptions } from "./src/services/rss.ts";
 import { type SeoOptions } from "./src/services/seo.ts";
 
 export const configuration: OpenFolderPluginOptions = {
@@ -62,4 +63,11 @@ export const seo: SeoOptions = {
     knowsLanguage: ["de", "en", "ja", "zh"],
     sameAs: ["https://github.com/tonix401"],
   },
+};
+
+/** The blog's feed; see src/services/rss.ts. */
+export const rss: RssOptions = {
+  title: "Tom Weise",
+  description: "Posts from Tom Weise's site.",
+  folder: "blog",
 };
