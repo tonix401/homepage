@@ -26,7 +26,7 @@ import { Icon } from "../../components/Icon";
 import { type AppRenderProps } from "../types";
 
 /** The site the fake omnibox claims to be showing — public/CNAME. */
-const ORIGIN = "tomweise.dev";
+const ORIGIN = "explore.tomweise.dev";
 
 const icons = {
   back: "M19 12H5M12 19l-7-7 7-7",

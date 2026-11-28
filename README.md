@@ -1,8 +1,8 @@
-[![The desktop: Codium on the README, tiled under the Waybar](./public/og-image.png)](https://tomweise.dev)
+[![The desktop: Codium on the README, tiled under the Waybar](./public/og-image.png)](https://explore.tomweise.dev)
 
 # homepage
 
-My personal site, live at **[tomweise.dev](https://tomweise.dev)**: an Arch Linux + Hyprland desktop in the browser, modelled on my own rice. Projects, work experience and skills are files in a folder, and you browse them with the apps I actually use.
+My personal site, live at **[explore.tomweise.dev](https://explore.tomweise.dev)**: an Arch Linux + Hyprland desktop in the browser, modelled on my own rice. Projects, work experience and skills are files in a folder, and you browse them with the apps I actually use.
 
 It started as a fork of [vscode_website](https://tonix401.github.io/vscode_website/), a read-only VSCode-style file viewer, and grew a window manager around it.
 
@@ -59,7 +59,7 @@ Pushing to `main` runs the tests, builds, and deploys to GitHub Pages; the custo
 ## License
 
 The **code** is [MIT](./LICENSE): use it for your own site, as long as you keep
-the copyright notice. A link back to [tomweise.dev](https://tomweise.dev) or
+the copyright notice. A link back to [explore.tomweise.dev](https://explore.tomweise.dev) or
 this repository in your README or footer is appreciated.
 
 The **content** — everything in `open_folder/` and `activities/`, the images
