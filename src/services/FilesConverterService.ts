@@ -676,7 +676,11 @@ export function openFolderPlugin(
       if (id === configModuleId) return resolvedConfigId;
     },
 
-    load(id) {
+    // Only the three virtual modules are ours; the filter keeps the folder
+    // scan from running for every other module in the build.
+    load: {
+      filter: { id: /^\0virtual:open-folder-(files|langs|config)$/ },
+      handler(id) {
       const absFolder = resolve(folderPath);
       const invalidFolderState = findInvalidFolderStatePrefixOrder(absFolder);
       if (invalidFolderState.length > 0) {
@@ -722,6 +726,7 @@ export function openFolderPlugin(
           `export const defaultTheme = ${JSON.stringify(defaultTheme ?? null)};`,
         ].join("\n");
       }
+      },
     },
 
     configureServer(server) {
