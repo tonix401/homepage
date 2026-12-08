@@ -6,7 +6,7 @@
 ![Claude](badges/claude.svg)
 ![Git](badges/git.svg)
 
-<video width="100%" controls loop muted poster="vscode_website/thumbnail.png">
+<video width="100%" controls loop muted preload="none" poster="vscode_website/thumbnail.png">
   <source src="vscode_website/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
