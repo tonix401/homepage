@@ -21,6 +21,7 @@ import { CustomPanel } from "../../components/CustomPanel";
 import { RunAndDebug } from "../../components/RunAndDebug";
 import { SearchPanel } from "../../components/SearchPanel";
 import { SourceControl } from "../../components/SourceControl";
+import { PublicFolder } from "../../components/PublicFolder";
 import { Content } from "../../components/Content";
 import { Footer } from "../../components/Footer";
 import { EMPTY_FIND, type FindQuery, flattenFiles } from "../../utils/search";
@@ -154,6 +155,9 @@ export function EditorApp({ arg, focused, maximized, handle }: AppRenderProps) {
           )}
           {activeActivity?.panel === "source-control" && (
             <SourceControl title={activeActivity.title} />
+          )}
+          {activeActivity?.panel === "public-folder" && (
+            <PublicFolder title={activeActivity.title} />
           )}
           {activeActivity?.panel === "run-and-debug" && (
             <RunAndDebug title={activeActivity.title} />

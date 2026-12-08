@@ -155,6 +155,11 @@ reflog, since Vite does not watch `.git`, and reloads on a commit. Import only
 `node:child_process`, and under `verbatimModuleSyntax` a plain
 `import { type … }` still loads the module in the browser bundle.
 
+`"public-folder"` is `PublicFolder`, a tree of `public/` (folders closed,
+folders first) from `virtual:public-folder`, which `publicFolderPlugin`
+(`src/services/publicFolder.ts`) reads at build time. Each file links to its
+URL in a new tab. The dev server reloads when `public/` gains or loses a file.
+
 `FileView` keys a markdown note's content by the file's path, so switching
 files rebuilds it. A reused `<video>` would take the next note's poster but
 keep playing the last note's source, since media elements only read their

@@ -22,6 +22,12 @@ declare module "virtual:git-log" {
   export const repoUrl: string | null;
 }
 
+declare module "virtual:public-folder" {
+  import { type PublicEntry } from "./services/publicFolder";
+  /** What is in `public/`: folders first, then files. */
+  export const entries: PublicEntry[];
+}
+
 declare module "virtual:open-folder-config" {
   import { type CustomActivity, type MenuItem } from "./services/types";
   export const searchBarText: string;

@@ -37,6 +37,12 @@ export const configuration: OpenFolderPluginOptions = {
       panel: "run-and-debug", // Starts Eruda, a DevTools drawn inside the page
     },
     {
+      name: "Public",
+      iconPath: "folder",
+      title: "PUBLIC",
+      panel: "public-folder", // What is in public/, each file linking to where the site serves it
+    },
+    {
       name: "Extensions",
       iconPath: "extensions",
       title: "EXTENSIONS",
