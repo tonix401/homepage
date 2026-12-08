@@ -9,7 +9,7 @@
 ![Rofi](badges/rofi.svg)
 ![Kitty](badges/kitty.svg)
 
-<video width="100%" controls loop muted poster="arch/thumbnail.png">
+<video width="100%" controls loop muted preload="none" poster="arch/thumbnail.png">
   <source src="arch/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>

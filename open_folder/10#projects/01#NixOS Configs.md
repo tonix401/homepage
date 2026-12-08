@@ -6,24 +6,28 @@
 ![Quickshell](badges/quickshell.svg)
 ![Kitty](badges/kitty.svg)
 
-<video width="100%" controls loop muted poster="nixos/thumbnail.png">
+<video width="100%" controls loop muted preload="none" poster="nixos/thumbnail.png">
   <source src="nixos/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
 
 ---
 
-My NixOS configuration, based on the <a href="Arch Desktop.md">Arch Desktop</a> configurations
+My NixOS configuration, one flake for the whole machine:
+- the `Hyprland` desktop manager for satisfying tiling and smooth curves
+- the `Kitty` terminal emulator for images and speed in the terminal
+- the `Quickshell` toolkit for the bar, the sidebar and every menu, all in one UI
+- the `zsh` shell with `starship` for stylish command prompts
+- `Python` scripts and `matugen` for wallpaper and clipboard image processing, colouring the whole desktop
+- `fcitx5` for typing Japanese and Chinese
 
-- Instead of `waybar` and `rofi` all of the desktop UI and menus are built with Quickshell
-- `fish` is replaces with `zsh` for better posix compliance
-- A fancy new `sidebar`
-- Still using `starship` for stylish command prompts
+All of this is **inspired** by other peoples linux ricing but fully **custom**. It grew out of my earlier <a href="Arch Desktop.md">Arch Desktop</a>.
+
 - I have a `cat` in the terminal:
 
 ---
 
-<video width="100%" controls loop muted>
+<video width="100%" autoplay loop muted playsinline>
   <source src="general/terminal_cat.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
@@ -34,7 +38,7 @@ My NixOS configuration, based on the <a href="Arch Desktop.md">Arch Desktop</a> 
 
 ---
 
-<video width="100%" controls loop muted>
+<video width="100%" autoplay loop muted playsinline>
   <source src="general/geese.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
