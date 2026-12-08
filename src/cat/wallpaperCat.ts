@@ -209,7 +209,24 @@ function look(dt: number) {
   }
 }
 
+/** The least time, in ms, between two frames; 0 is every display frame. */
+let frameInterval = 0;
+
+/**
+ * Caps the cat's frame rate to one frame per `ms` (0 lifts the cap). With a
+ * window open the cat is a sliver at the edges, so it can be slow.
+ */
+export function setCatFrameInterval(ms: number) {
+  frameInterval = ms;
+}
+
 function tick(now: number) {
+  // A display frame early for the cap is skipped; 4 ms of slack so a 60 Hz
+  // display's 16.7 ms steps do not round a 100 ms cap up to 117.
+  if (now - last < frameInterval - 4) {
+    raf = requestAnimationFrame(tick);
+    return;
+  }
   // Capped, so a tab coming back from the background resumes rather than jumps.
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;

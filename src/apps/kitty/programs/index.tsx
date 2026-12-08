@@ -32,6 +32,7 @@ import {
   joinPath,
   line,
   ls,
+  man,
   resolvePath,
   transfers,
   uname,
@@ -39,8 +40,10 @@ import {
 import { BtopScreen } from "./btop";
 import { CurlOutput } from "./curl";
 import { curl, printed } from "./download";
+import { Donut } from "./donut";
 import { Fastfetch } from "./fastfetch";
 import { JiziScreen } from "./jizi";
+import { MANUALS } from "./manuals";
 import { type Program } from "./types";
 
 /** The entry under jīzǐ's cursor for its stored argument, as its panes show it. */
@@ -112,6 +115,16 @@ export const PROGRAMS: readonly Program[] = [
     section: "Files",
     run: ({ cwd, args, fail }) => {
       const result = file(getTree(), cwd, args);
+      if (result.failed) fail();
+      return result.lines;
+    },
+  },
+  {
+    name: "man",
+    summary: "a command's manual: man <command>",
+    section: "Shell",
+    run: ({ commands, args, fail }) => {
+      const result = man(commands, MANUALS, args);
       if (result.failed) fail();
       return result.lines;
     },
@@ -384,6 +397,12 @@ export const PROGRAMS: readonly Program[] = [
     Screen: BtopScreen,
     // It takes no arguments, so none survive a reload.
     normalizeArgs: () => [],
+  },
+  {
+    name: "donut",
+    summary: "print a spinning ASCII donut",
+    section: "Viewing",
+    run: () => <Donut />,
   },
   {
     name: "jizi",

@@ -17,6 +17,10 @@
   margin: 0;
   font: inherit;
   font-weight: 700;
+  /* Two rows to a character's width, which is the cell `logo3d.ts` draws for. */
+  line-height: 1.25;
+  /* `!=` and `==` are shading here, not operators. */
+  font-variant-ligatures: none;
   color: var(--theme-primary);
 }
 

@@ -912,6 +912,66 @@ export function help(commands: readonly CommandInfo[]): Line[] {
   ];
 }
 
+/** One command's manual: the parts of a man page worth having in a terminal this small. */
+export interface Manual {
+  /** One line per way of calling it. */
+  synopsis: readonly string[];
+  /** A few short lines, wrapped by hand. */
+  description: readonly string[];
+  /** A flag, key or argument and what it does, under `heading` ("OPTIONS" by default). */
+  options?: readonly (readonly [string, string])[];
+  heading?: string;
+  examples?: readonly string[];
+}
+
+/**
+ * `man <command>…`: each command's page, set out as man does — NAME,
+ * SYNOPSIS, DESCRIPTION, then its options and examples. The names and
+ * summaries come from the registry, so only what a command adds is in its
+ * `Manual`. An alias finds its command's page.
+ */
+export function man(
+  commands: readonly CommandInfo[],
+  manuals: Readonly<Record<string, Manual>>,
+  args: readonly string[],
+): Result {
+  const names = args.filter((a) => !a.startsWith("-"));
+  if (names.length === 0) {
+    return { lines: [line("What manual page do you want?"), line("For example, try 'man man'.")], failed: true };
+  }
+  const lines: Line[] = [];
+  let failed = false;
+  for (const name of names) {
+    const command = commands.find((c) => c.name === name || c.aliases?.includes(name));
+    const page = command && manuals[command.name];
+    if (!command || !page) {
+      lines.push(line(`No manual entry for ${name}`));
+      failed = true;
+      continue;
+    }
+    if (lines.length) lines.push([]);
+    const indent = "    ";
+    const section = (title: string, body: Line[]) => lines.push(line(title, "bold"), ...body, []);
+    section("NAME", [[{ text: `${indent}${command.name}`, tone: "primary" }, { text: ` - ${command.summary}` }]]);
+    section("SYNOPSIS", page.synopsis.map((text) => [{ text: indent + text, tone: "primary" as const }]));
+    section("DESCRIPTION", page.description.map((text) => line(indent + text)));
+    if (page.options?.length) {
+      const width = Math.max(...page.options.map(([flag]) => flag.length));
+      section(
+        page.heading ?? "OPTIONS",
+        page.options.map(([flag, text]) => [
+          { text: indent + flag.padEnd(width), tone: "primary" as const },
+          { text: `  ${text}` },
+        ]),
+      );
+    }
+    if (page.examples?.length) section("EXAMPLES", page.examples.map((text) => line(indent + text, "dim")));
+    if (command.aliases?.length) section("ALIASES", [line(indent + command.aliases.join(", "), "dim")]);
+    lines.pop(); // The blank line after the last section.
+  }
+  return { lines, failed };
+}
+
 /** The first entry of a folder, where jīzǐ puts its cursor on going in. */
 export function firstEntry(tree: TreeNode[], folder: string): string | null {
   return listDir(tree, folder)?.[0]?.path ?? null;

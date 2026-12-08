@@ -1,0 +1,16 @@
+/*
+ * donut in kitty's scrollback: the torus in the theme's primary, in the
+ * terminal's own face, 48 columns wide and clipped in a narrower window.
+ */
+.donut {
+  margin: 0;
+  width: 48ch;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--theme-primary);
+  font: inherit;
+  line-height: 1;
+  white-space: pre;
+  font-variant-ligatures: none;
+  user-select: none;
+}

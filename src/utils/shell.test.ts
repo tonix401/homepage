@@ -15,6 +15,7 @@ import {
   suggest,
   help,
   ls,
+  man,
   parseArg,
   promptPath,
   promptTime,
@@ -516,5 +517,52 @@ describe("the prompt", () => {
 
   it("prints the time as %R", () => {
     expect(promptTime(new Date(2026, 10, 27, 9, 5))).toBe("09:05");
+  });
+});
+
+describe("man", () => {
+  const commands = [
+    { name: "ls", summary: "list a folder", section: "Files" as const, aliases: ["dir"] },
+    { name: "pwd", summary: "print the working folder", section: "Files" as const },
+  ];
+  const manuals = {
+    ls: { synopsis: ["ls [path…]"], description: ["Lists."], options: [["-x", "does x"]] as const },
+    pwd: { synopsis: ["pwd"], description: ["Prints."] },
+  };
+
+  it("lays a page out as NAME, SYNOPSIS, DESCRIPTION, then options and aliases", () => {
+    const result = man(commands, manuals, ["ls"]);
+    expect(result.failed).toBe(false);
+    expect(text(result.lines)).toEqual([
+      "NAME",
+      "    ls - list a folder",
+      "",
+      "SYNOPSIS",
+      "    ls [path…]",
+      "",
+      "DESCRIPTION",
+      "    Lists.",
+      "",
+      "OPTIONS",
+      "    -x  does x",
+      "",
+      "ALIASES",
+      "    dir",
+    ]);
+  });
+
+  it("finds a page by an alias, and prints several with a blank line between", () => {
+    expect(text(man(commands, manuals, ["dir"]).lines)[1]).toBe("    ls - list a folder");
+    const both = text(man(commands, manuals, ["ls", "pwd"]).lines);
+    expect(both.filter((l) => l === "NAME")).toHaveLength(2);
+    expect(both[both.indexOf("    pwd - print the working folder") - 2]).toBe("");
+  });
+
+  it("fails for no name, and for a command with no page, still printing the others", () => {
+    expect(man(commands, manuals, []).failed).toBe(true);
+    const result = man(commands, manuals, ["nope", "pwd"]);
+    expect(result.failed).toBe(true);
+    expect(text(result.lines)[0]).toBe("No manual entry for nope");
+    expect(text(result.lines)).toContain("    pwd - print the working folder");
   });
 });

@@ -4,6 +4,7 @@ import { WORKSPACE_LANGUAGES, type WorkspaceLanguage } from "../utils/desktop";
 import { useSystemStats } from "../utils/systemStats";
 import { holdOutline, snakeAround } from "../utils/snake";
 import { type Point } from "../utils/menuPlacement";
+import { NIXOS_PATH } from "../themes/subjects";
 import { Icon } from "./Icon";
 
 interface WaybarProps {
@@ -13,7 +14,7 @@ interface WaybarProps {
   workspaceIcons: ReadonlyMap<number, readonly string[]>;
   onWorkspaceChange: (workspace: number) => void;
   onLanguageChange: (language: WorkspaceLanguage) => void;
-  /** The Arch segment: the editor, maximized, on its default page. */
+  /** The NixOS segment: the editor, maximized, on its default page. */
   onHome: () => void;
   /** What the window-title segment reports; clicking it opens the launcher. */
   focusedIcon: string | null;
@@ -147,14 +148,13 @@ const WS_LANGUAGES: Record<WorkspaceLanguage, { label: string; glyphs: string[] 
 };
 
 /**
- * The Arch "A" from public/general/white_arch.svg, inlined so it can take the
- * segment's on_* colour — the asset itself is white and vanishes on the
- * light primary fill.
+ * The NixOS snowflake (the official artwork, see `NIXOS_PATH`), inlined so it can take
+ * the segment's on_* colour — a fixed fill would vanish on the light primary.
  */
-function ArchIcon() {
+function NixIcon() {
   return (
-    <svg className="ui-icon ui-icon--filled wb-icon" viewBox="53 96 106 104" aria-hidden="true">
-      <path d="m 57.35468,196.22952 c 0,0 19.22077,-35.00336 33.33783,-63.37485 1.162263,-2.06625 4.947689,2.60102 11.95668,4.67408 -3.253738,-3.85698 -10.416083,-8.69044 -8.909647,-11.40217 4.655457,-10.90354 9.342707,-19.75839 10.980427,-24.75445 4.20004,12.28158 24.07118,50.53846 36.36948,73.96927 -0.90637,-0.28959 -5.83428,-3.08439 -9.8193,-3.73253 6.09146,4.0999 12.87278,9.50478 12.87278,9.50478 l 8.06913,15.11587 c 0,0 -27.81245,-15.3687 -37.1567,-15.59821 0.85124,-12.41461 -1.91919,-23.80346 -10.3988,-23.84116 -9.859855,-0.0438 -11.331493,17.65897 -9.954956,23.71435 -10.893616,1.27689 -37.346924,15.72502 -37.346924,15.72502 z" />
+    <svg className="ui-icon ui-icon--filled wb-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={NIXOS_PATH} />
     </svg>
   );
 }
@@ -314,7 +314,7 @@ export function Waybar({
           // which is decoration. Same for the keyboard segment below.
           aria-label="Open Codium"
         >
-          <ArchIcon />
+          <NixIcon />
           <span className="wb-host">{HOST_LABEL}</span>
         </button>
 

@@ -34,7 +34,7 @@
   overflow: hidden;
   background: var(--kd-window);
   color: var(--kd-text);
-  font-family: "Noto Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Noto Sans", Inter, "Inter Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 13px;
   user-select: none;
 }
@@ -355,7 +355,7 @@
 
 .kd-bin-duration {
   color: var(--kd-muted);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   font-size: 11px;
 }
 
@@ -497,7 +497,7 @@
 .kd-timecode {
   color: var(--kd-highlight);
   font-size: 15px;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -508,7 +508,7 @@
   border-radius: 2px;
   background: var(--kd-button);
   color: var(--kd-highlight);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   font-size: 13px;
 }
 
@@ -546,7 +546,7 @@
 }
 
 .kd-tl-timecode {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

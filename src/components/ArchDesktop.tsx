@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import "./ArchDesktop.css";
 import { Waybar } from "./Waybar";
 import { Launcher } from "./Launcher";
@@ -6,6 +6,7 @@ import { type WorkspaceLanguage } from "../utils/desktop";
 import { type Point } from "../utils/menuPlacement";
 import { type AppId } from "../apps/ids";
 import { WallpaperCat } from "./WallpaperCat";
+import { setCatFrameInterval } from "../cat/wallpaperCat";
 import { type ThemeId, themeTokens } from "../themes/theme";
 import { type SubjectId } from "../themes/subjects";
 import { backgroundUrl, wallpaperUrl } from "../themes/wallpaper";
@@ -58,6 +59,10 @@ export function ArchDesktop({
   const [launcherAt, setLauncherAt] = useState<Point | null>(null);
   // Followed live, so turning on reduced motion stops the cat at once.
   const still = useSyncExternalStore(watchReducedMotion, prefersReducedMotion);
+  // Windows cover most of the cat, so it only needs 10 fps there.
+  useEffect(() => {
+    setCatFrameInterval(empty ? 0 : CAT_COVERED_FRAME_MS);
+  }, [empty]);
 
   /*
    * Right-clicking the background opens the launcher at the pointer, as a
@@ -116,6 +121,9 @@ interface WallpaperLayer {
   url: string;
   cat: string | null;
 }
+
+/** The cat's frame interval, in ms, while a window is open: 10 fps. */
+const CAT_COVERED_FRAME_MS = 100;
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 

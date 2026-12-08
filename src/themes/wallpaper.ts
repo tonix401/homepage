@@ -1,5 +1,5 @@
 /**
- * The desktop wallpaper: a subject (`subjects.ts` — the Arch logo, Tux, the
+ * The desktop wallpaper: a subject (`subjects.ts` — the NixOS logo, Tux, the
  * Hyprland logo) glowing on a dark radial gradient, as the original was drawn
  * in Inkscape, with the three colours that made it blue taken from the theme.
  *

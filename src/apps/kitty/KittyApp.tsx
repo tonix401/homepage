@@ -361,6 +361,10 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  // The height at the last scroll event: a scroll that comes with a new
+  // height is the content growing under the position, not the visitor
+  // scrolling up, and must not stop the output being followed.
+  const seenHeight = useRef(0);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -430,6 +434,9 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
           ref={scroller}
           onScroll={(event) => {
             const el = event.currentTarget;
+            const grew = el.scrollHeight !== seenHeight.current;
+            seenHeight.current = el.scrollHeight;
+            if (grew) return;
             following.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
           }}
           // A click anywhere goes to the prompt — unless it selected text.

@@ -41,30 +41,40 @@ describe("wallpaperSvg", () => {
     }
   });
 
-  it("draws each subject as a glow under a crisp copy, with one glow filter", () => {
-    for (const subject of SUBJECT_IDS) {
+  it("glows a logo with stacked strokes, not a filter, and the cat with one blur filter", () => {
+    // A large blur filter showed a hard tile seam in Chrome at a fractional display scale.
+    for (const subject of SUBJECT_IDS.filter((s) => s !== "cat")) {
       const svg = wallpaperSvg("blue", subject);
-      expect(svg.match(/<filter /g)).toHaveLength(1);
-      expect(svg.match(/filter="url\(#glow\)"/g)).toHaveLength(1);
+      expect(svg).not.toContain("<filter");
+      expect(svg.match(/<use href="#glow-shape"/g)!.length).toBeGreaterThan(8);
+      // The shape is written once, under the glow, and once as the crisp logo.
+      expect(svg.match(/<path /g)).toHaveLength(2);
     }
-    for (const subject of ["tux", "hyprland"] as const) {
-      expect(wallpaperSvg("blue", subject).match(/<path /g)).toHaveLength(2);
-    }
+    const cat = wallpaperSvg("blue", "cat");
+    expect(cat.match(/<filter /g)).toHaveLength(1);
+    expect(cat.match(/filter="url\(#glow\)"/g)).toHaveLength(1);
   });
 
-  it("draws the cat twice, element for element, and fills only its eyes", () => {
-    const cat = wallpaperSvg("blue", "cat");
-    expect(cat.match(/<(path|ellipse) /g)).toHaveLength(36);
-    expect(cat.match(/fill="currentColor"/g)).toHaveLength(4);
+  it("makes each glow layer fainter and wider, and the light fall off outwards", () => {
+    const svg = wallpaperSvg("blue", "nixos");
+    const layers = [...svg.matchAll(/<use href="#glow-shape" stroke-width="([\d.]+)" stroke-opacity="([\d.]+)"/g)].map(
+      (m) => [Number(m[1]), Number(m[2])],
+    );
+    for (let i = 1; i < layers.length; i++) expect(layers[i][0]).toBeGreaterThan(layers[i - 1][0]);
+    // Light at the edge is the old glow's: 1.5a - 0.5a² of the blur's half, give or take a band.
+    const light = (from: number) => 1 - layers.slice(from).reduce((rest, [, opacity]) => rest * (1 - opacity), 1);
+    expect(light(0)).toBeGreaterThan(0.55);
+    expect(light(0)).toBeLessThan(0.65);
+    expect(light(layers.length - 1)).toBeLessThan(0.01);
   });
 
   it("gives each subject a different picture", () => {
-    const bodies = SUBJECT_IDS.map((s) => wallpaperSvg("blue", s).split("</defs>")[1]);
+    const bodies = SUBJECT_IDS.map((s) => wallpaperSvg("blue", s).split("</defs>").slice(1).join("</defs>"));
     expect(new Set(bodies).size).toBe(SUBJECT_IDS.length);
   });
 
   it("no longer carries the original blue in any other theme", () => {
-    expect(wallpaperSvg("rose", "arch")).not.toContain("#0027a3");
+    expect(wallpaperSvg("rose", "nixos")).not.toContain("#0027a3");
   });
 });
 

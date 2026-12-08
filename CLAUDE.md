@@ -69,7 +69,8 @@ BrowserApp                 — the browser window, one instance per column
 KittyApp                   — kitty: a shell over the open folder; `help` lists its commands
 ├── top line               — no title: the window buttons, and `>_` while a program runs
 ├── scrollback + prompt    — each command with its output, then a real <input>
-│   └── Fastfetch          — fastfetch: the visitor's own browser, Tom's layout, as text
+│   ├── Fastfetch          — fastfetch: the visitor's own browser, Tom's layout, as text
+│   └── Donut              — donut: a spinning ASCII torus that turns while on screen
 └── a full-screen program  — in place of the scrollback, until `q`:
     ├── JiziScreen         — jīzǐ, a yazi-style file manager: parent | current | preview
     └── BtopScreen         — btop: the desktop's window model as a process tree
@@ -297,7 +298,7 @@ button for it would only be a second close.
 Most of the bar's modules are decoration with a fixed value. The cpu and
 memory ones are real measurements, taken by `src/utils/systemStats.ts`.
 
-Three segments do something. The Arch mark opens Codium — maximized, on its
+Three segments do something. The NixOS mark opens Codium — maximized, on its
 default page, reusing the focused window when that is already an editor rather
 than stacking up more; the window-title segment reports the focused window
 (`AppDefinition.title`) and opens the launcher just below it. Every app's title names the
@@ -363,7 +364,7 @@ below 1150px does `.wb-center` hide outright — the window title is capped at
 plus the gutter stops fitting around there.
 
 At 640px — the phone layout's switch, see below — the bar keeps only what
-does something: the Arch mark loses the host name (`.wb-host`), the bell and
+does something: the NixOS mark loses the host name (`.wb-host`), the bell and
 the numerals go and take the right cluster's chevrons with them, leaving the
 clock led in by its own arrow tip (`.wb-clock-tip`), and the launcher segment
 ellipsizes the window title (`.wb-title`) into whatever is left.
@@ -559,7 +560,7 @@ holding `MAX_WINDOWS` (8) closes its leftmost window to make room, rather than
 refusing the new one; that window just goes, without the genie, since it is
 the one furthest off-screen.
 
-The bar's Arch mark is the one exception, and it is one because it composes
+The bar's NixOS mark is the one exception, and it is one because it composes
 rather than because the rule bends: `App`'s `handleHome` calls `setFullscreen`
 *after* `openWindow`, at that single call site. Anything else that wants to open
 maximized should do the same — the reducer keeps its rule.
@@ -676,7 +677,8 @@ kitty (`src/apps/kitty/`, app id `kitty`) is a terminal running a shell over
 the open folder, which plays the home directory (`~`, or `/home/tom`).
 - **Commands** are the `PROGRAMS` list in `src/apps/kitty/programs/index.tsx`,
   each a `Program` (`programs/types.ts`). `help` and Tab completion read that
-  list, so a command is added there and nowhere else. Each names its
+  list, so a command is added there and, for `man`, in `programs/manuals.ts`
+  (a test fails for a command without a page). Each names its
   `section` (`SECTIONS` in `shell.ts`: Files, Viewing, System, Shell), and
   `help` lists the sections in that order, sorted by name. A program either
   **prints** — `run` returns `Line`s, or an element that keeps drawing in the
@@ -866,8 +868,12 @@ theme's colours, like jīzǐ, and takes no arguments.
 fastfetch (`programs/fastfetch.tsx`, run as `fastfetch`, `neofetch` or `ff`, and
 first in every new kitty) prints into the scrollback, in the layout of your own
 fastfetch config (`~/.config/matugen/templates/colors-fastfetch.jsonc`):
-- **Layout:** everything is text. The logo is fastfetch's own ASCII Arch, the
-  one it prints in a terminal with no image support, in the theme's primary.
+- **Layout:** everything is text. The logo is the NixOS logo as a slowly turning
+  solid (`programs/logo3d.ts`): the logo is rasterised once from its path
+  (`NIXOS_PATH` in `subjects.ts`), extruded into a point cloud with walls and
+  bevelled rims, and drawn with the donut's z-buffer and `.,-~:;=!*#$@` shading,
+  in the theme's primary. It turns only while on screen, and without a canvas
+  the box stays empty.
   Beside it, two groups of keys between `╭──╮` / `╰──╯` rules, keys in the
   terminal's ANSI colours, values in the theme's primary, and the colour
   circles. Your config's Nerd Font icons are left out, as fastfetch leaves
@@ -989,23 +995,30 @@ look), teal (the default), rose, amber and green. Everything in
 - `subjects.ts` defines what the wallpaper shows. The subject is picked
   separately from the theme, so any subject works in any theme. There are two
   styles, because the artwork comes in two:
-  - **Logos:** the Arch logo (the original Inkscape drawing), Tux
-    and the Hyprland logo. They're filled with the theme's logo colour and
-    outlined in white. Tux and Hyprland are single-path 24×24 icons from
-    Simple Icons (16.32.0, CC0-1.0).
+  - **Logos:** the NixOS logo, Tux and the Hyprland logo. They're filled
+    with the theme's logo colour and outlined in white. Tux and Hyprland are
+    single-path 24×24 icons from Simple Icons (16.32.0, CC0-1.0); the NixOS
+    logo is the official artwork (nixos-artwork, CC-BY), its six lambdas
+    rebuilt as one outline (`NIXOS_PATH`).
   - **Drawings:** your cat, from `~/.config/matugen/templates/cat.svg`, which
     is the **default** subject (`DEFAULT_SUBJECT`) that a first visit sees. It's
     line art, stroked in the theme's primary exactly as the template strokes
     it, with the eyes filled. Its elements were copied from the template
     unchanged.
   - **Placement:** every subject is fitted into a 100×69 box centred where the
-    Arch logo sits (x 184, y 98), and drawn at `SUBJECT_SIZE` (90%) of it. The
-    Arch logo keeps its own Inkscape placement, shrunk about that same centre.
-    Each one's outline, stroke and glow blur are divided by its own scale, so
-    only the shape changes size. Each subject also brings its own glow filter.
-  - **Glow region:** the filter's region is 50% of the subject's size on every
-    side. The Inkscape margin of about 14% cut the glow of a wide, flat drawing
-    off in a hard-edged box.
+    Arch logo sat in the original wallpaper (x 184, y 98), and drawn at
+    `SUBJECT_SIZE` (90%) of it. Each one's outline, stroke and glow blur are divided by its own scale, so
+    only the shape changes size. A drawing brings its own glow filter.
+  - **A logo's glow is stacked strokes, not a filter** (`strokeGlow`): the
+    outline stroked 64 times, each wider and fainter, with opacities that make
+    the light fall off like the old blur (tinted 18% towards white, as the
+    blurred white outline tinted it). Chrome rasterised the large blur filter
+    in tiles at a fractional display scale (Hyprland at 1.333), and a hard,
+    straight step of light ran beside the logo's flat edges; strokes are plain
+    geometry and look the same at any scale. The cat's glow is still a filter.
+  - **Glow region (the cat's filter):** the region is 50% of the subject's size
+    on every side. The Inkscape margin of about 14% cut the glow of a wide,
+    flat drawing off in a hard-edged box.
   - **Adding a subject:** an icon in `ICONS` or a drawing in `DRAWINGS`, plus
     an entry in `SUBJECTS`.
 - `wallpaper.ts` builds the wallpaper SVG for a theme and subject and hands it
@@ -1282,6 +1295,7 @@ Note: `documentation/CONFIGURATION.md` does not exist in this fork; skip it.
 - `src/apps/registry.tsx` — `APPS` and the launcher's `LAUNCHABLE` rows
 - `src/apps/icons.ts` — `PROGRAM_ICONS`, for a kitty program with a launcher row
 - `src/apps/kitty/programs/index.tsx` — `PROGRAMS`, kitty's commands
+- `src/apps/kitty/programs/manuals.ts` — `MANUALS`, one short page per command for `man`
 - `src/apps/kitty/programs/btop.tsx` — `PROCESSES`, each app as btop lists it
 - `src/apps/types.ts` — the `AppDefinition` / `WindowHandle` contract
 - `src/utils/session.ts` — bump `SESSION_KEY` when an app id is renamed or dropped

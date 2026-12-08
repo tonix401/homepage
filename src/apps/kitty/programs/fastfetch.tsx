@@ -2,8 +2,7 @@
  * fastfetch, printed into kitty's scrollback — the first thing a new kitty
  * window runs, and `fastfetch` (or `neofetch`, `ff`) at its prompt. Laid out the way
  * Tom's own fastfetch prints (~/.config/matugen/templates/colors-fastfetch.jsonc):
- * the Arch logo on the left, as text the way fastfetch draws it in a terminal
- * with no image support; on the right the title, two groups of keys between
+ * the NixOS logo on the left, as shaded characters; on the right the title, two groups of keys between
  * `╭──╮` and `╰──╯` rules, keys in the terminal's ANSI colours and values in
  * the theme's primary, and a row of colour circles under it all. Everything
  * is characters: Tom's config puts Nerd Font icons beside the keys, and with
@@ -15,11 +14,15 @@
  * snapshot taken when the window opens — and the few fields that have to be
  * waited for (client hints, the battery, a measured refresh rate) fill in as
  * they arrive.
+ * The logo is the one thing that moves: the NixOS logo as a solid, extruded
+ * and drawn in characters the way the donut is, turning slowly while it is on
+ * screen.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Fastfetch.css";
 import { readHeap } from "../../../utils/systemStats";
+import { nixosCloud, renderFrame } from "./logo3d";
 import { sessionStart } from "../../../utils/sessionStart";
 import {
   engineFromUserAgent,
@@ -41,28 +44,56 @@ const ANSI = {
 /** color0–color7, for fastfetch's colour circles. */
 const PALETTE = ["#1d202f", "#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", "#7dcfff", "#a9b1d6"];
 
-/** fastfetch's own Arch logo, the one it prints when it cannot show an image. */
-const ARCH_LOGO = [
-  "                  -`",
-  "                 .o+`",
-  "                `ooo/",
-  "               `+oooo:",
-  "              `+oooooo:",
-  "              -+oooooo+:",
-  "            `/:-:++oooo+:",
-  "           `/++++/+++++++:",
-  "          `/++++++++++++++:",
-  "         `/+++ooooooooooooo/`",
-  "        ./ooosssso++osssssso+`",
-  "       .oossssso-````/ossssss+`",
-  "      -osssssso.      :ssssssso.",
-  "     :osssssss/        osssso+++.",
-  "    /ossssssss/        +ssssooo/-",
-  "  `/ossssso+/:-        -:/+osssso+-",
-  " `+sso+:-`                 `.-/+oso:",
-  "`++:.                           `-/+/",
-  ".`                                 `/",
-].join("\n");
+/** How fast the logo turns about its vertical axis: about nine seconds a turn. */
+const SPIN = 0.7; // radians per second
+
+/**
+ * The NixOS logo as a slowly turning solid (`logo3d.ts`), drawn in characters
+ * the way the donut is, and only while any of it is on screen. The first frame
+ * is part of the render, so the block has its height before kitty scrolls to
+ * the prompt. Without a canvas (prerendering, a test) the box stays empty.
+ */
+function SpinningLogo() {
+  const logo = useRef<HTMLPreElement>(null);
+  const [first] = useState(() => {
+    const cloud = nixosCloud();
+    return cloud ? renderFrame(cloud, 0) : "";
+  });
+
+  useEffect(() => {
+    const pre = logo.current;
+    const cloud = nixosCloud();
+    if (!pre || !cloud || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let angle = 0;
+    let last = 0;
+    let id = 0;
+    const draw = (now: number) => {
+      // A gap (scrolled away, a hidden tab) is not a jump in the turn.
+      angle += (Math.min(now - last, 100) / 1000) * SPIN;
+      last = now;
+      pre.textContent = renderFrame(cloud, angle);
+      id = requestAnimationFrame(draw);
+    };
+    const watcher = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(id);
+      if (entry.isIntersecting) {
+        last = performance.now();
+        id = requestAnimationFrame(draw);
+      }
+    });
+    watcher.observe(pre);
+    return () => {
+      watcher.disconnect();
+      cancelAnimationFrame(id);
+    };
+  }, []);
+
+  return (
+    <pre className="ff-logo" ref={logo} aria-hidden="true">
+      {first}
+    </pre>
+  );
+}
 
 /** The low- and high-entropy client hints; Chromium only, and asked without a prompt. */
 interface UAData {
@@ -232,9 +263,7 @@ export function Fastfetch() {
 
   return (
     <div className="ff">
-      <pre className="ff-logo" aria-hidden="true">
-        {ARCH_LOGO}
-      </pre>
+      <SpinningLogo />
 
       <div className="ff-info">
         <div className="ff-title">guest@{info.host}</div>

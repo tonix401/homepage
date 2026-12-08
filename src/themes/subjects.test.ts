@@ -26,7 +26,7 @@ function fakeStorage(initial: Record<string, string> = {}): Storage {
 
 describe("subjects", () => {
   it("offers the three logos and Tom's cat, with the cat as the default", () => {
-    expect(SUBJECT_IDS).toEqual(["arch", "tux", "hyprland", "cat"]);
+    expect(SUBJECT_IDS).toEqual(["nixos", "tux", "hyprland", "cat"]);
     expect(DEFAULT_SUBJECT).toBe("cat");
     expect(subjectName("hyprland")).toBe("Hyprland");
   });
