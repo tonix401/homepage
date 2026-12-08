@@ -1,3 +1,5 @@
+<infra-diagram></infra-diagram>
+
 ## Jellyfin on a homelab
 
 ![Ubuntu](badges/ubuntu.svg)
@@ -34,5 +36,10 @@ My phone and laptop connect to my homelab using `tailscale` tunneling
   }
   .md-image {
     max-width: 680px
+  }
+  infra-diagram {
+    aspect-ratio: 4 / 3;
+    max-width: 960px;
+    margin-bottom: 1.5rem;
   }
 </style>

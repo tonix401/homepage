@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import "./components/infra-diagram";
 import App from "./App.tsx";
 import { recordSessionStart } from "./utils/sessionStart";
 import { loadAddedFiles } from "./utils/fileStore";
