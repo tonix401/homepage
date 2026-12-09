@@ -1,24 +1,59 @@
 <style>
-  .learnmore {
-    display:inline-block;
-    padding:0.4rem 1.6rem 0.4rem 1.2rem;
-    margin-right: 40px;
-    background:#343434;
-    color:#fff;
-    border-radius:4px 1em 1em 4px / 4px 50% 50% 4px;
-    corner-shape:round bevel bevel round;
-    text-decoration:none;
-    font-weight:600;
+  .cards {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-around;
+    gap: 24px;
   }
-  .learnmore:hover{
-    background: #434343;
+  .learnmore {
+    display: flex;
+    flex: 0 1 232px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    text-align: center;
+  }
+  tv-card {
+    aspect-ratio: 1;
+    transition: transform 0.2s;
+  }
+  .learnmore:hover tv-card {
+    transform: translateY(-4px);
   }
   .md-image {
     max-width: 680px
   }
+  #also-try {
+    display: inline-block;
+    position: absolute;
+    right: -250px;
+    top: 50px;
+    font-family: "Press Start 2P", "Minecraftia", monospace;
+    font-size: 16px;
+    font-weight: 400;
+    color: #ffff55;
+    text-shadow: 2px 2px 0 #3f3f15;
+    white-space: nowrap;
+    transform: rotate(-20deg);
+  }
+  #tom-title-text {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+  }
 </style>
 
-# <a href="https://github.com/tonix401" target="_blank" rel="noopener noreferrer">Hello there, I'm Tom</a>
+<h1 id="tom-title">
+  <span id="tom-title-text">
+    <a href="https://github.com/tonix401" target="_blank" rel="noopener noreferrer">
+      Hello there, I'm Tom
+    </a>
+    <a id="also-try" href="https://julianthaesler.com">also try julianthaesler.com!</a>
+  </span>
+</h1>
 
 Behold! my stuff ...
 
@@ -44,7 +79,13 @@ In my free time I am also experimenting with different Linux distros. (ricing is
 
 ---
 
-<a href="projects/Arch Desktop.md" class="learnmore">Projects</a>
-<a href="me/Languages.md" class="learnmore">Languages</a>
-<a href="me/Software.md" class="learnmore">Software</a>
-<a href="/rss.xml" class="learnmore" target="_blank" rel="noopener noreferrer">RSS Feed</a>
+<div class="cards">
+  <a href="projects/Arch Desktop.md" class="learnmore"><tv-card tilt="-14" color="#5b5e65" video="tv/wallpapers.mp4"></tv-card>Projects</a>
+  <a href="me/Languages.md" class="learnmore"><tv-card tilt="12" color="#6e7076" video="tv/languages.mp4"></tv-card>Languages</a>
+  <a href="me/Software.md" class="learnmore"><tv-card tilt="-10" color="#4c5058" video="tv/software.mp4"></tv-card>Software</a>
+  <a href="/rss.xml" class="learnmore" target="_blank" rel="noopener noreferrer"><tv-card tilt="15" color="#666462"></tv-card>RSS Feed</a>
+</div>
+
+---
+
+Other peoples cool websites
