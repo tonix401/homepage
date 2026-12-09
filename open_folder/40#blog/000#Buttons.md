@@ -49,11 +49,17 @@ I also have some `buttons` to copy paste, if you want to link to my page:
     display:flex;
     flex-wrap:wrap;
     align-items:flex-start;
-    justify-content:space-around;
+    justify-content:space-between;
   }
   .buttons figure {
     margin:0;
     text-align:center;
+    img { 
+      transform:scale(1.5);
+      margin-bottom: 1rem;
+      border: 1px solid #efefef;
+      border-radius: 3px;
+    }
   }
   .buttons figcaption {
     margin-top:0.4rem;
