@@ -33,6 +33,12 @@ interface ArchDesktopProps {
   focusedTitle: string | null;
   /** True when this workspace holds no windows: the bar's launcher segment pulses. */
   empty: boolean;
+  /**
+   * The focused window covers the viewport and the bar goes. A class rather
+   * than another tree, so the window stays mounted: an iframe that is
+   * remounted, or moved in the DOM, reloads.
+   */
+  fullscreen?: boolean;
   /** The strips: the one on this workspace, and any still sliding away. */
   children?: ReactNode;
 }
@@ -52,6 +58,7 @@ export function ArchDesktop({
   focusedIcon,
   focusedTitle,
   empty,
+  fullscreen = false,
   children,
 }: ArchDesktopProps) {
   // Where the launcher menu is open, or `null`. Desktop chrome and nothing
@@ -84,7 +91,7 @@ export function ArchDesktop({
   const closeLauncher = useCallback(() => setLauncherAt(null), []);
 
   return (
-    <div className="arch-desktop" onContextMenu={openOnBackground}>
+    <div className={`arch-desktop${fullscreen ? " arch-desktop--fullscreen" : ""}`} onContextMenu={openOnBackground}>
       <Waybar
         workspace={workspace}
         language={language}

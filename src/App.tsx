@@ -247,13 +247,10 @@ function App() {
     [desktop],
   );
 
-  // A maximized window renders bare, covering the bar, which is why every app
-  // has to carry a restore button of its own.
-  // The wrapper is only there to be found by the close's snapshot.
-  if (desktop.fullscreen && focused) {
-    return <div data-window-id={focused.id}>{renderWindow(focused)}</div>;
-  }
-
+  // A maximized window covers the bar, which is why every app has to carry a
+  // restore button of its own. It is the same tree as the tiled desktop, with
+  // the focused column stretched over the viewport by CSS, so toggling it does
+  // not remount the window (an iframe would reload).
   return (
     <ArchDesktop
       workspace={desktop.workspace}
@@ -270,6 +267,7 @@ function App() {
       focusedIcon={focused ? windowIcon(focused.app, focused.arg) : null}
       focusedTitle={focused ? APPS[focused.app].title(focused.arg) : null}
       empty={windows.length === 0}
+      fullscreen={desktop.fullscreen && !!focused}
     >
       <ArchStage
         workspace={desktop.workspace}

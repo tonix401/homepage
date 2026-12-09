@@ -151,6 +151,31 @@
 }
 
 /*
+ * Fullscreen is the focused column lifted out of the strip over the whole
+ * viewport, not another tree: its content stays mounted, so a preview's iframe
+ * does not reload. The bar goes, the other columns stay mounted but unseen,
+ * and the app draws its own restore button (`maximized`).
+ */
+.arch-desktop--fullscreen > .waybar,
+.arch-desktop--fullscreen .arch-strip-dots {
+  display: none;
+}
+
+.arch-desktop--fullscreen .arch-column:not(.arch-column--focused) {
+  visibility: hidden;
+}
+
+.arch-desktop--fullscreen .arch-column--focused {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+}
+
+/*
  * A column opening into a strip that is already on screen rises into place. A
  * closing one is unmounted at once and pours into the bar's launcher segment
  * as a ghost (`genieInto` in src/utils/genie.ts), outside the strip entirely.

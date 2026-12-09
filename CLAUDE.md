@@ -48,7 +48,7 @@ App
 │   │   └── .arch-column   — one window: APPS[app].render(…)
 │   └── Launcher           — the app launcher, a context menu in a <dialog>
 │       └── PickerMenu     — its Themes / Wallpapers submenus, each choice with an icon
-└── (maximized)            — one window, rendered bare, no desktop
+└── (maximized)            — the same tree: `ArchDesktop` gets `fullscreen`, and CSS lifts the focused column over the viewport (no remount, so an iframe does not reload)
 
 EditorApp                  — the VSCode window, one instance per column
 ├── Header                 — title bar (menu, quick open, window buttons)
@@ -479,7 +479,7 @@ segment (`data-launcher`), like macOS's genie into the Dock. The desktop still
 closes the window at once and the survivors FLIP on the same frame; what flies
 is the closed window's own DOM. React detaches only a deleted subtree's top
 node, so the window's `close` handle snapshots its root (`data-window-id`, on
-`.arch-column` or on the wrapper round a maximized window) — rect and every
+`.arch-column`, which a maximized window keeps) — rect and every
 scroll offset, since detaching resets them — and a layout effect in `App` hands
 it to `genieInto` (`src/utils/genie.ts`) once the commit has removed it. That
 re-attaches it under `<body>` as an inert ghost, at `z-index: 0` so it passes
@@ -554,7 +554,7 @@ rest focuses the window it rests on.
 
 **Any window can be maximized at any time**, however many share its workspace;
 `fullscreen` is simply whether the focused one fills the viewport. A maximized
-window renders bare, covering the bar, so **every app must put a restore button
+window covers the bar (the focused `.arch-column` goes `position: fixed` over the viewport, in the same tree, so toggling it remounts nothing and a preview's iframe keeps its page), so **every app must put a restore button
 in its own title bar** — that is the only way back to the strip, and an app
 without one strands the workspace. Every current app has one (`Header`'s
 maximize button, `.brw-winbtn` in the browser's tab strip, and
