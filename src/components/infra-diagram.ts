@@ -624,6 +624,13 @@ class InfraDiagram extends HTMLElement {
       h.lookAt(b.clone().add(dir));
       scene.add(s, h);
     }
+    // Where SpiderFoot and ARTEX go looking for information: a lane with no
+    // arrow, from the thing out past the right edge of the diagram, to a
+    // place called `<id>.out`.
+    for (const id of ["spiderfoot", "artex"]) {
+      const c = at.get(id)!.clone().setY(H);
+      curves.set(`${id}>${id}.out`, new T.LineCurve3(c.clone().setX(c.x + 1.8), c.clone().setX(c.x + CELL)));
+    }
 
     // ---- Packets ----
     // A packet is a little model of what it carries: a photo, a film reel, a
@@ -727,8 +734,10 @@ class InfraDiagram extends HTMLElement {
     const pick = <X,>(xs: X[]) => xs[Math.floor(Math.random() * xs.length)];
     // Every thing a packet reaches gives a little hop; mre's light blinks too.
     function arrive(id: string) {
-      nodes.get(id)!.bob = 1;
-      const led = nodes.get(id)!.led;
+      const n = nodes.get(id);
+      if (!n) return; // out past the edge
+      n.bob = 1;
+      const led = n.led;
       if (led) {
         led.color.set(C.primary);
         after(0.25, () => led.color.set("#3b82f6"));
@@ -746,6 +755,12 @@ class InfraDiagram extends HTMLElement {
     // Several packets in a row along the same path; `done` after the last.
     function stream(path: string[], icon: Icon, count: number, done: () => void = () => {}) {
       for (let k = 0; k < count; k++) after(k * 0.3, () => route(path, icon, k === count - 1 ? done : undefined));
+    }
+    // `count` requests out past the edge; once the last is gone, the
+    // answers come back.
+    function gather(id: string, count: number, done: () => void) {
+      const out = [id, `${id}.out`];
+      stream(out, "api", count, () => after(0.5, () => stream([...out].reverse(), "api", count, done)));
     }
     const type = (id: string, s: number) => {
       const n = nodes.get(id)!;
@@ -809,6 +824,18 @@ class InfraDiagram extends HTMLElement {
           after(2.2, () => route(["nixbox", "mre", "pufferfish"], "api", () =>
             route(["pufferfish", "mre", "nixbox"], "ack", done)));
         });
+      },
+      // The phone asks mre for a SpiderFoot scan; SpiderFoot queries sources
+      // out on the internet and gathers what comes back.
+      (done) => {
+        flash();
+        after(0.4, () => route(["phone", "mre"], "text", () =>
+          route(["mre", "spiderfoot"], "api", () => gather("spiderfoot", 3, done))));
+      },
+      // nixbox gives ARTEX a task through mre; ARTEX goes out gathering.
+      (done) => {
+        type("nixbox", 0.6);
+        after(0.7, () => route(["nixbox", "mre", "artex"], "text", () => gather("artex", 3, done)));
       },
     ];
     // The wake-up first, then the rest at random, never one twice running.
