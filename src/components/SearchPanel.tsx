@@ -10,7 +10,8 @@
  */
 import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from "react";
 import { type FileNode } from "../services/types";
-import { type FindOptions, type FindQuery, type MatchRange, findInFiles } from "../utils/search";
+import { type FindOptions, type FindQuery, findInFiles } from "../utils/search";
+import { Marked } from "./Marked";
 import { SetiIcon } from "./SetiIcon";
 import "./SearchPanel.css";
 
@@ -34,18 +35,6 @@ interface SearchPanelProps {
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
-}
-
-function renderRanges(text: string, ranges: MatchRange[]) {
-  const pieces = [];
-  let cursor = 0;
-  for (const [index, range] of ranges.entries()) {
-    if (range.start > cursor) pieces.push(text.slice(cursor, range.start));
-    pieces.push(<mark key={index}>{text.slice(range.start, range.end)}</mark>);
-    cursor = range.end;
-  }
-  if (cursor < text.length) pieces.push(text.slice(cursor));
-  return pieces;
 }
 
 export function SearchPanel({
@@ -198,7 +187,7 @@ export function SearchPanel({
                         title={`${file.path}, line ${line}`}
                         onClick={() => onOpen(file)}
                       >
-                        {renderRanges(text, ranges)}
+                        <Marked text={text} ranges={ranges} />
                       </button>
                     </li>
                   ))}

@@ -6,6 +6,7 @@ import {
   type SearchHit,
   searchFiles,
 } from "../utils/search";
+import { Marked } from "./Marked";
 import { SetiIcon } from "./SetiIcon";
 
 interface QuickOpenProps {
@@ -14,19 +15,6 @@ interface QuickOpenProps {
   onOpen: (file: FileNode) => void;
   /** Incremented by a Ctrl/Cmd+P elsewhere in the app to focus the input. */
   focusSignal: number;
-}
-
-/** Split `text` into marked and unmarked pieces for rendering. */
-function renderRanges(text: string, ranges: MatchRange[]) {
-  const pieces = [];
-  let cursor = 0;
-  for (const [index, range] of ranges.entries()) {
-    if (range.start > cursor) pieces.push(text.slice(cursor, range.start));
-    pieces.push(<mark key={index}>{text.slice(range.start, range.end)}</mark>);
-    cursor = range.end;
-  }
-  if (cursor < text.length) pieces.push(text.slice(cursor));
-  return pieces;
 }
 
 /** `a/b/file.md` -> `{ dir: "a/b/", name: "file.md" }`, with ranges split too. */
@@ -197,17 +185,17 @@ function Row({ id, hit, active, onHover, onSelect }: RowProps) {
       onClick={onSelect}
     >
       <SetiIcon type={hit.file.type} name={hit.file.name} size={16} />
-      <span className="vscode-quickopen-name">{renderRanges(name, nameRanges)}</span>
+      <span className="vscode-quickopen-name"><Marked text={name} ranges={nameRanges} /></span>
       {dir !== "" && (
         <span className="vscode-quickopen-dir">
-          {renderRanges(dir.slice(0, -1), dirRanges)}
+          <Marked text={dir.slice(0, -1)} ranges={dirRanges} />
         </span>
       )}
       {hit.kind === "content" && (
         <>
           <span className="vscode-quickopen-line">:{hit.line}</span>
           <span className="vscode-quickopen-snippet">
-            {renderRanges(hit.text, hit.ranges)}
+            <Marked text={hit.text} ranges={hit.ranges} />
           </span>
         </>
       )}
