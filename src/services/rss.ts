@@ -137,7 +137,7 @@ export function rssXml(options: RssOptions, siteUrl: string, items: readonly Rss
   ].join("\n");
 }
 
-export function rssLinkTag(title: string, siteUrl: string): HtmlTagDescriptor {
+function rssLinkTag(title: string, siteUrl: string): HtmlTagDescriptor {
   return {
     tag: "link",
     attrs: { rel: "alternate", type: "application/rss+xml", title, href: `${siteUrl}rss.xml` },

@@ -7,7 +7,7 @@
  * app tree. The registry imports this; this imports nothing.
  */
 
-export const APP_IDS = ["editor", "browser", "kitty", "notes", "video", "imv"] as const;
+const APP_IDS = ["editor", "browser", "kitty", "notes", "video", "imv"] as const;
 
 export type AppId = (typeof APP_IDS)[number];
 

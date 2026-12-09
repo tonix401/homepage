@@ -47,7 +47,7 @@ export function remoteFileName(url: URL): string {
  * Where a download of `url` lands, as a tree path, given what was typed after
  * it (`dest`), or why it cannot land there.
  */
-export function curlTarget(tree: TreeNode[], cwd: string, url: URL, dest?: string): { path: string } | { error: string } {
+function curlTarget(tree: TreeNode[], cwd: string, url: URL, dest?: string): { path: string } | { error: string } {
   const name = remoteFileName(url);
   const path = dest === undefined ? joinPath(cwd, name) : destination(tree, cwd, name, dest).path;
   const error = writeError(tree, path);

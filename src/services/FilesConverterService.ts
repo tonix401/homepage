@@ -170,18 +170,10 @@ export function collectFolderPaths(
 }
 
 /**
- * Every file path in the folder, spelled the way the explorer shows it — sort
- * prefixes stripped — so it can be compared against a configured `menuItems`
- * file. Contents are not read; this walk is for validation only.
+ * Every file in the folder, its path spelled the way the explorer shows it —
+ * sort prefixes stripped — so it can be compared against a configured
+ * `menuItems` file, and where it is on disk. Contents are not read.
  */
-export function collectFilePaths(
-  dirPath: string,
-  prefix: string = "",
-): string[] {
-  return collectFileEntries(dirPath, prefix).map((entry) => entry.path);
-}
-
-/** Like `collectFilePaths`, with where each file is on disk. */
 export function collectFileEntries(
   dirPath: string,
   prefix: string = "",
@@ -329,7 +321,7 @@ function folderSettings(options: OpenFolderPluginOptions): FolderSettings {
  * first appearance is its latest change. Empty outside a checkout; CI checks
  * out the full history, so the deployed dates are complete.
  */
-export function commitDates(dirPath: string): Map<string, string> {
+function commitDates(dirPath: string): Map<string, string> {
   const dates = new Map<string, string>();
   let log: string;
   try {

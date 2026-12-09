@@ -32,7 +32,7 @@ export interface Commit {
  */
 const FIELD = "\x1f";
 const RECORD = "\x1e";
-export const LOG_FORMAT = ["%H", "%s", "%an", "%cI"].join("%x1f") + "%x1e";
+const LOG_FORMAT = ["%H", "%s", "%an", "%cI"].join("%x1f") + "%x1e";
 
 export function parseLog(output: string): Commit[] {
   return output

@@ -31,10 +31,6 @@ export function resolveDefaultTheme(configured: unknown): ThemeId {
   return isThemeId(configured) ? configured : DEFAULT_THEME;
 }
 
-export function themeName(theme: ThemeId): string {
-  return PALETTES.find((p) => p.id === theme)!.name;
-}
-
 export function themeTokens(theme: ThemeId): ThemeTokens {
   return PALETTES.find((p) => p.id === theme)!.tokens;
 }

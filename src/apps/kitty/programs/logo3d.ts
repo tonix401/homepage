@@ -39,7 +39,7 @@ function normalise([x, y, z]: number[]): [number, number, number] {
 }
 
 /** A `size`×`size` mask of the logo, 1 where it is filled, or `null` where there is no canvas. */
-export function nixosMask(size = 96): Uint8Array | null {
+function nixosMask(size = 96): Uint8Array | null {
   if (typeof document === "undefined" || typeof Path2D === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
