@@ -3,7 +3,7 @@ import { type PALETTES } from "../themes/palettes.ts";
 import { findBrokenLinks } from "./linkCheck.ts";
 import { execFileSync } from "child_process";
 import { readdirSync, readFileSync, existsSync, statSync } from "fs";
-import { resolve, extname, relative } from "path";
+import { resolve, extname, relative, sep } from "path";
 import {
   type BuiltinPanel,
   type CustomActivity,
@@ -788,7 +788,8 @@ export function openFolderPlugin(
       for (const f of absTextFiles) server.watcher.add(f);
 
       server.watcher.on("all", (_event, changedPath) => {
-        const inFolder = changedPath.startsWith(absFolder);
+        // Not a sibling such as `open_folder_old`, which only shares the prefix.
+        const inFolder = changedPath === absFolder || changedPath.startsWith(absFolder + sep);
         const isTextFile = absTextFiles.includes(changedPath);
         if (!inFolder && !isTextFile) return;
         if (inFolder) cachedTree = undefined;
