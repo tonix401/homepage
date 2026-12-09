@@ -419,20 +419,293 @@ function resolveActivityText(
   };
 }
 
+/** The plugin's options with its defaults filled in. */
+function withDefaults(options: OpenFolderPluginOptions) {
+  return {
+    ...options,
+    folderPath: options.folderPath ?? DEFAULT_FOLDER_PATH,
+    searchBarText: options.searchBarText ?? "Search files by name (⌘P)",
+    rootFolderName: options.rootFolderName ?? "WEBSITE",
+    activities: options.activities ?? [],
+    menuItems: options.menuItems ?? [],
+  };
+}
+
+/** One finding of `checkOptions`. */
+export type OptionProblem =
+  | { level: "warning"; message: string }
+  | { level: "error"; message: string | Error };
+
+const warning = (message: string): OptionProblem => ({ level: "warning", message });
+const error = (message: string | Error): OptionProblem => ({ level: "error", message });
+
+/**
+ * What is wrong with the options and the open folder, in the order the build
+ * reports it. An error fails the build, so the checks stop at the first one
+ * (`return yield`): the later ones may assume what it found missing.
+ */
+export function* checkOptions(options: OpenFolderPluginOptions): Generator<OptionProblem, void> {
+  const { folderPath, searchBarText, rootFolderName, faviconPath, activities, menuItems, defaultFile } =
+    withDefaults(options);
+  const folders = folderSettings(options);
+
+  const absFolder = resolve(folderPath);
+
+  if (!existsSync(absFolder)) {
+    return yield error(
+      `folderPath "${folderPath}" does not exist.\n` +
+        `  This path resolves to: ${absFolder}\n` +
+        `  Fix: Create that directory, or update folderPath in vite.config.ts to point at an existing folder.`,
+    );
+  } else if (!statSync(absFolder).isDirectory()) {
+    return yield error(
+      `folderPath "${folderPath}" points to a file, not a folder.\n` +
+        `  This path resolves to: ${absFolder}\n` +
+        `  Fix: Update folderPath in vite.config.ts to point at a directory, not a file.`,
+    );
+  }
+
+  if (rootFolderName.trim() === "") {
+    yield warning(
+      `rootFolderName is an empty string.\n` +
+        `  The explorer sidebar will show the root folder with no label.\n` +
+        `  Fix: Set it to a non-empty string, e.g. rootFolderName: "MY PROJECT".\n` +
+        `  Or remove the option entirely — it defaults to "WEBSITE".`,
+    );
+  }
+
+  if (searchBarText.trim() === "") {
+    yield warning(
+      `searchBarText is an empty string.\n` +
+        `  The search bar will appear with no placeholder text.\n` +
+        `  Fix: Set it to a non-empty string, e.g. searchBarText: "Search files (⌘P)".\n` +
+        `  Or remove the option entirely — it defaults to "Search files by name (⌘P)".`,
+    );
+  }
+
+  const unknownPlaceholders = detectUnknownPlaceholders(searchBarText);
+  if (unknownPlaceholders.length > 0) {
+    yield warning(
+      `searchBarText contains unknown placeholder(s): ${unknownPlaceholders.join(", ")}\n` +
+        `  These will appear as-is in the search bar instead of being replaced.\n` +
+        `  Fix: Use only known placeholders: ${KNOWN_PLACEHOLDERS.join(", ")}`,
+    );
+  }
+
+  if (
+    faviconPath !== undefined &&
+    !faviconPath.startsWith("/") &&
+    !/^https?:\/\//.test(faviconPath)
+  ) {
+    yield warning(
+      `faviconPath "${faviconPath}" is a relative path, which may not resolve correctly in the browser.\n` +
+        `  Fix: Use a root-relative path starting with "/", e.g. "/favicon.svg".\n` +
+        `  Or use a full URL starting with "https://".`,
+    );
+  }
+
+  for (const activity of activities) {
+    const label = activity.name.trim() || "(unnamed activity)";
+
+    if (activity.name.trim() === "") {
+      yield warning(
+        `An activity has an empty "name".\n` +
+          `  The tooltip and accessibility label will be blank.\n` +
+          `  Fix: Set "name" to a non-empty string, e.g. name: "Search".`,
+      );
+    }
+
+    if (activity.iconPath.trim() === "") {
+      yield warning(
+        `Activity "${label}" has an empty "iconPath".\n` +
+          `  No icon will be shown in the activity bar.\n` +
+          `  Fix: Set "iconPath" to a codicon name (e.g. "search") or an image path.`,
+      );
+    }
+
+    if (activity.title.trim() === "") {
+      yield warning(
+        `Activity "${label}" has an empty "title".\n` +
+          `  The panel header will be blank.\n` +
+          `  Fix: Set "title" to a non-empty string, e.g. title: "SEARCH".`,
+      );
+    }
+
+    if (
+      activity.panel !== undefined &&
+      (activity.text !== undefined || activity.textFile !== undefined)
+    ) {
+      yield warning(
+        `Activity "${label}" specifies "panel" and also "text" or "textFile".\n` +
+          `  The built-in panel is drawn and the text is ignored. Remove one of them.`,
+      );
+    }
+
+    if (
+      activity.panel === undefined &&
+      activity.text === undefined &&
+      activity.textFile === undefined
+    ) {
+      yield warning(
+        `Activity "${label}" specifies neither "text" nor "textFile".\n` +
+          `  The panel body will be empty.\n` +
+          `  Fix: Add "text" with an inline Markdown string, or "textFile" with a path to a .md file.`,
+      );
+    }
+
+    if (activity.text !== undefined && activity.textFile !== undefined) {
+      yield warning(
+        `Activity "${label}" specifies both "text" and "textFile".\n` +
+          `  "textFile" will take precedence. Remove one of them.`,
+      );
+    }
+
+    if (activity.textFile !== undefined) {
+      const absTextFile = resolve(activity.textFile);
+      if (!existsSync(absTextFile)) {
+        return yield error(
+          `Activity "${label}" textFile "${activity.textFile}" does not exist.\n` +
+            `  This path resolves to: ${absTextFile}\n` +
+            `  Fix: Create the file or correct the path.`,
+        );
+      }
+    }
+  }
+
+  const fileEntries = collectFileEntries(absFolder);
+  const treeFiles = new Set(fileEntries.map((entry) => entry.path));
+
+  for (const item of menuItems) {
+    const itemLabel = item.label.trim() || "(unnamed menu item)";
+
+    if (item.label.trim() === "") {
+      yield warning(
+        `A menu item has an empty "label".\n` +
+          `  It will appear as a blank gap in the menu bar.\n` +
+          `  Fix: Set "label" to a non-empty string, e.g. label: "Home".`,
+      );
+    }
+
+    if (item.file !== undefined && item.url !== undefined) {
+      yield warning(
+        `Menu item "${itemLabel}" sets both "file" and "url".\n` +
+          `  "url" will take precedence. Remove one of them.`,
+      );
+    }
+
+    if (item.file === undefined && item.url === undefined) {
+      yield warning(
+        `Menu item "${itemLabel}" sets neither "file" nor "url".\n` +
+          `  It will render as plain text instead of something to click.\n` +
+          `  Fix: Add "file" with a path in the open folder, "file: null" for` +
+          ` the default page, or "url" for a link off the site.`,
+      );
+    }
+
+    if (
+      item.file !== undefined &&
+      item.file !== null &&
+      !treeFiles.has(item.file)
+    ) {
+      return yield error(
+        `Menu item "${itemLabel}" points at "${item.file}", which is not in the open folder.\n` +
+          `  The editor would fall back to the default file and the browser would show its not-found page.\n` +
+          `  Fix: Use the path as the explorer shows it (no sort prefixes), e.g. "legal/imprint.html".`,
+      );
+    }
+  }
+
+  if (defaultFile !== undefined && !treeFiles.has(defaultFile)) {
+    return yield error(
+      `defaultFile "${defaultFile}" is not in the open folder.\n` +
+        `  Windows with no file set will open on the first file instead.\n` +
+        `  Fix: Use the path as the explorer shows it (no sort prefixes), e.g. "README.md".`,
+    );
+  }
+
+  for (const [option, paths] of [
+    ["collapsedFolders", folders.collapsed],
+    ["reversedFolders", folders.reversed],
+  ] as const) {
+    if (paths.size === 0) continue;
+    const existing = new Set(collectFolderPaths(absFolder));
+    const unknown = [...paths].filter((p) => !existing.has(p));
+    if (unknown.length > 0) {
+      return yield error(
+        `${option} lists folder(s) that do not exist:\n` +
+          unknown.map((p) => `  ${p}`).join("\n") +
+          "\n" +
+          `  These entries have no effect.\n` +
+          `  Fix: Use the path as the explorer shows it, without sort or state prefixes, e.g. "work experience" or "projects/demos".`,
+      );
+    }
+  }
+
+  const brokenLinks = findBrokenLinks(
+    fileEntries.map(({ path, absPath }) => ({
+      path,
+      content: path.endsWith(".md") || path.endsWith(".html") ? readFileSync(absPath, "utf-8") : "",
+    })),
+    treeFiles,
+  );
+  if (brokenLinks.length > 0) {
+    const diskPath = new Map(fileEntries.map((e) => [e.path, relative(process.cwd(), e.absPath)]));
+    const failure = new Error(`${brokenLinks.length} broken link${brokenLinks.length === 1 ? "" : "s"} in the open folder`);
+    // The details as the stack, which is what the dev server prints: they stay
+    // readable, and each `at file:line` is a clickable location in a terminal.
+    failure.stack =
+      `${failure.name}: ${failure.message}\n\n` +
+      brokenLinks
+        .map((l) => `The link on line ${l.line} of ${diskPath.get(l.from)} points to a file that does not exist: ${l.href}`)
+        .join("\n") +
+      "\n\n" +
+      `Fix:\n` +
+      ` - Make sure the link is correct\n` +
+      ` - Paths are relative to the file the link is in ("../" goes up a folder)\n` +
+      ` - Leave out the sort prefixes ("projects/Homelab.md", not "10#projects/Homelab.md").\n\n`
+    return yield error(failure);
+  }
+
+  const extensionless = findExtensionlessFiles(absFolder);
+  if (extensionless.length > 0) {
+    yield warning(
+      `The following files have no extension and will be shown as plain text without syntax highlighting:\n` +
+        extensionless.map((p) => `  ${p}`).join("\n") +
+        "\n" +
+        `  Fix: Add an extension that matches the file's content, e.g. rename "LICENCE" to "LICENCE.md".`,
+    );
+  }
+
+  const malformed = findMalformedPrefixes(absFolder);
+  if (malformed.length > 0) {
+    yield warning(
+      `The following files/folders have a malformed sort prefix (expected digits only before "#"):\n` +
+        malformed.map((p) => `  ${p}`).join("\n") +
+        "\n" +
+        `  Fix: Use only digits before "#", e.g. rename "0a2#file.md" to "002#file.md".`,
+    );
+  }
+
+  const invalidFolderState = findInvalidFolderStatePrefixOrder(absFolder);
+  if (invalidFolderState.length > 0) {
+    return yield error(folderStatePrefixError(invalidFolderState));
+  }
+}
+
 export function openFolderPlugin(
   options: OpenFolderPluginOptions = {},
 ): Plugin {
   const {
-    folderPath = DEFAULT_FOLDER_PATH,
-    searchBarText = "Search files by name (⌘P)",
-    rootFolderName = "WEBSITE",
+    folderPath,
+    searchBarText,
+    rootFolderName,
     websiteTitle,
     faviconPath,
-    activities = [],
-    menuItems = [],
+    activities,
+    menuItems,
     defaultFile,
     defaultTheme,
-  } = options;
+  } = withDefaults(options);
 
   const folders = folderSettings(options);
 
@@ -454,246 +727,9 @@ export function openFolderPlugin(
 
     buildStart() {
       cachedTree = undefined;
-      const absFolder = resolve(folderPath);
-
-      if (!existsSync(absFolder)) {
-        this.error(
-          `folderPath "${folderPath}" does not exist.\n` +
-            `  This path resolves to: ${absFolder}\n` +
-            `  Fix: Create that directory, or update folderPath in vite.config.ts to point at an existing folder.`,
-        );
-      } else if (!statSync(absFolder).isDirectory()) {
-        this.error(
-          `folderPath "${folderPath}" points to a file, not a folder.\n` +
-            `  This path resolves to: ${absFolder}\n` +
-            `  Fix: Update folderPath in vite.config.ts to point at a directory, not a file.`,
-        );
-      }
-
-      if (rootFolderName.trim() === "") {
-        this.warn(
-          `rootFolderName is an empty string.\n` +
-            `  The explorer sidebar will show the root folder with no label.\n` +
-            `  Fix: Set it to a non-empty string, e.g. rootFolderName: "MY PROJECT".\n` +
-            `  Or remove the option entirely — it defaults to "WEBSITE".`,
-        );
-      }
-
-      if (searchBarText.trim() === "") {
-        this.warn(
-          `searchBarText is an empty string.\n` +
-            `  The search bar will appear with no placeholder text.\n` +
-            `  Fix: Set it to a non-empty string, e.g. searchBarText: "Search files (⌘P)".\n` +
-            `  Or remove the option entirely — it defaults to "Search files by name (⌘P)".`,
-        );
-      }
-
-      const unknownPlaceholders = detectUnknownPlaceholders(searchBarText);
-      if (unknownPlaceholders.length > 0) {
-        this.warn(
-          `searchBarText contains unknown placeholder(s): ${unknownPlaceholders.join(", ")}\n` +
-            `  These will appear as-is in the search bar instead of being replaced.\n` +
-            `  Fix: Use only known placeholders: ${KNOWN_PLACEHOLDERS.join(", ")}`,
-        );
-      }
-
-      if (
-        faviconPath !== undefined &&
-        !faviconPath.startsWith("/") &&
-        !/^https?:\/\//.test(faviconPath)
-      ) {
-        this.warn(
-          `faviconPath "${faviconPath}" is a relative path, which may not resolve correctly in the browser.\n` +
-            `  Fix: Use a root-relative path starting with "/", e.g. "/favicon.svg".\n` +
-            `  Or use a full URL starting with "https://".`,
-        );
-      }
-
-      for (const activity of activities) {
-        const label = activity.name.trim() || "(unnamed activity)";
-
-        if (activity.name.trim() === "") {
-          this.warn(
-            `An activity has an empty "name".\n` +
-              `  The tooltip and accessibility label will be blank.\n` +
-              `  Fix: Set "name" to a non-empty string, e.g. name: "Search".`,
-          );
-        }
-
-        if (activity.iconPath.trim() === "") {
-          this.warn(
-            `Activity "${label}" has an empty "iconPath".\n` +
-              `  No icon will be shown in the activity bar.\n` +
-              `  Fix: Set "iconPath" to a codicon name (e.g. "search") or an image path.`,
-          );
-        }
-
-        if (activity.title.trim() === "") {
-          this.warn(
-            `Activity "${label}" has an empty "title".\n` +
-              `  The panel header will be blank.\n` +
-              `  Fix: Set "title" to a non-empty string, e.g. title: "SEARCH".`,
-          );
-        }
-
-        if (
-          activity.panel !== undefined &&
-          (activity.text !== undefined || activity.textFile !== undefined)
-        ) {
-          this.warn(
-            `Activity "${label}" specifies "panel" and also "text" or "textFile".\n` +
-              `  The built-in panel is drawn and the text is ignored. Remove one of them.`,
-          );
-        }
-
-        if (
-          activity.panel === undefined &&
-          activity.text === undefined &&
-          activity.textFile === undefined
-        ) {
-          this.warn(
-            `Activity "${label}" specifies neither "text" nor "textFile".\n` +
-              `  The panel body will be empty.\n` +
-              `  Fix: Add "text" with an inline Markdown string, or "textFile" with a path to a .md file.`,
-          );
-        }
-
-        if (activity.text !== undefined && activity.textFile !== undefined) {
-          this.warn(
-            `Activity "${label}" specifies both "text" and "textFile".\n` +
-              `  "textFile" will take precedence. Remove one of them.`,
-          );
-        }
-
-        if (activity.textFile !== undefined) {
-          const absTextFile = resolve(activity.textFile);
-          if (!existsSync(absTextFile)) {
-            this.error(
-              `Activity "${label}" textFile "${activity.textFile}" does not exist.\n` +
-                `  This path resolves to: ${absTextFile}\n` +
-                `  Fix: Create the file or correct the path.`,
-            );
-          }
-        }
-      }
-
-      const fileEntries = collectFileEntries(absFolder);
-      const treeFiles = new Set(fileEntries.map((entry) => entry.path));
-
-      for (const item of menuItems) {
-        const itemLabel = item.label.trim() || "(unnamed menu item)";
-
-        if (item.label.trim() === "") {
-          this.warn(
-            `A menu item has an empty "label".\n` +
-              `  It will appear as a blank gap in the menu bar.\n` +
-              `  Fix: Set "label" to a non-empty string, e.g. label: "Home".`,
-          );
-        }
-
-        if (item.file !== undefined && item.url !== undefined) {
-          this.warn(
-            `Menu item "${itemLabel}" sets both "file" and "url".\n` +
-              `  "url" will take precedence. Remove one of them.`,
-          );
-        }
-
-        if (item.file === undefined && item.url === undefined) {
-          this.warn(
-            `Menu item "${itemLabel}" sets neither "file" nor "url".\n` +
-              `  It will render as plain text instead of something to click.\n` +
-              `  Fix: Add "file" with a path in the open folder, "file: null" for` +
-              ` the default page, or "url" for a link off the site.`,
-          );
-        }
-
-        if (
-          item.file !== undefined &&
-          item.file !== null &&
-          !treeFiles.has(item.file)
-        ) {
-          this.error(
-            `Menu item "${itemLabel}" points at "${item.file}", which is not in the open folder.\n` +
-              `  The editor would fall back to the default file and the browser would show its not-found page.\n` +
-              `  Fix: Use the path as the explorer shows it (no sort prefixes), e.g. "legal/imprint.html".`,
-          );
-        }
-      }
-
-      if (defaultFile !== undefined && !treeFiles.has(defaultFile)) {
-        this.error(
-          `defaultFile "${defaultFile}" is not in the open folder.\n` +
-            `  Windows with no file set will open on the first file instead.\n` +
-            `  Fix: Use the path as the explorer shows it (no sort prefixes), e.g. "README.md".`,
-        );
-      }
-
-      for (const [option, paths] of [
-        ["collapsedFolders", folders.collapsed],
-        ["reversedFolders", folders.reversed],
-      ] as const) {
-        if (paths.size === 0) continue;
-        const existing = new Set(collectFolderPaths(absFolder));
-        const unknown = [...paths].filter((p) => !existing.has(p));
-        if (unknown.length > 0) {
-          this.error(
-            `${option} lists folder(s) that do not exist:\n` +
-              unknown.map((p) => `  ${p}`).join("\n") +
-              "\n" +
-              `  These entries have no effect.\n` +
-              `  Fix: Use the path as the explorer shows it, without sort or state prefixes, e.g. "work experience" or "projects/demos".`,
-          );
-        }
-      }
-
-      const brokenLinks = findBrokenLinks(
-        fileEntries.map(({ path, absPath }) => ({
-          path,
-          content: path.endsWith(".md") || path.endsWith(".html") ? readFileSync(absPath, "utf-8") : "",
-        })),
-        treeFiles,
-      );
-      if (brokenLinks.length > 0) {
-        const diskPath = new Map(fileEntries.map((e) => [e.path, relative(process.cwd(), e.absPath)]));
-        const error = new Error(`${brokenLinks.length} broken link${brokenLinks.length === 1 ? "" : "s"} in the open folder`);
-        // The details as the stack, which is what the dev server prints: they stay
-        // readable, and each `at file:line` is a clickable location in a terminal.
-        error.stack =
-          `${error.name}: ${error.message}\n\n` +
-          brokenLinks
-            .map((l) => `The link on line ${l.line} of ${diskPath.get(l.from)} points to a file that does not exist: ${l.href}`)
-            .join("\n") +
-          "\n\n" +
-          `Fix:\n` +
-          ` - Make sure the link is correct\n` +
-          ` - Paths are relative to the file the link is in ("../" goes up a folder)\n` +
-          ` - Leave out the sort prefixes ("projects/Homelab.md", not "10#projects/Homelab.md").\n\n`
-        this.error(error);
-      }
-
-      const extensionless = findExtensionlessFiles(absFolder);
-      if (extensionless.length > 0) {
-        this.warn(
-          `The following files have no extension and will be shown as plain text without syntax highlighting:\n` +
-            extensionless.map((p) => `  ${p}`).join("\n") +
-            "\n" +
-            `  Fix: Add an extension that matches the file's content, e.g. rename "LICENCE" to "LICENCE.md".`,
-        );
-      }
-
-      const malformed = findMalformedPrefixes(absFolder);
-      if (malformed.length > 0) {
-        this.warn(
-          `The following files/folders have a malformed sort prefix (expected digits only before "#"):\n` +
-            malformed.map((p) => `  ${p}`).join("\n") +
-            "\n" +
-            `  Fix: Use only digits before "#", e.g. rename "0a2#file.md" to "002#file.md".`,
-        );
-      }
-
-      const invalidFolderState = findInvalidFolderStatePrefixOrder(absFolder);
-      if (invalidFolderState.length > 0) {
-        this.error(folderStatePrefixError(invalidFolderState));
+      for (const problem of checkOptions(options)) {
+        if (problem.level === "error") this.error(problem.message);
+        this.warn(problem.message);
       }
     },
 
