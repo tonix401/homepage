@@ -105,7 +105,7 @@ type Three = typeof THREE;
 // ---- Models ----
 // Each faces +z, stands on y = 0 and fits in a cell about 3 units across.
 
-/** A Docker container, as a shipping container in the app's colour: ribbed sides, lock bars on its doors. */
+/** A Docker container, as a shipping container in the app's colour, with ribbed sides. */
 function container(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, color: string) {
   const g = new T.Group();
   const L = 2.8, H = 1.3, D = 1.4;
@@ -120,13 +120,6 @@ function container(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, col
       r.position.set(-L / 2 + 0.35 + (i * (L - 0.7)) / 8, H / 2, z);
       g.add(r);
     }
-  const metal = new T.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.3, metalness: 0.9 });
-  const bar = new T.CylinderGeometry(0.035, 0.035, H - 0.2, 8);
-  for (const z of [-0.45, -0.15, 0.15, 0.45]) {
-    const b = new T.Mesh(bar, metal);
-    b.position.set(L / 2 + 0.03, H / 2, z);
-    g.add(b);
-  }
   return g;
 }
 
@@ -853,33 +846,21 @@ class InfraDiagram extends HTMLElement {
     resize();
 
     // ---- Hover ----
+    // Tested only when the pointer moves, not every frame.
     const ray = new T.Raycaster();
-    const pointer = new T.Vector2(9, 9);
+    const pointer = new T.Vector2();
+    const bodies = [...nodes.values()].map((n) => n.body);
     let hovered: Node | undefined;
+    const hover = (found: Node | undefined) => {
+      if (found === hovered) return;
+      hovered?.name.color.set(C.text);
+      found?.name.color.set(C.primary);
+      hovered = found;
+      renderer.domElement.style.cursor = found && THINGS[found.id].repo ? "pointer" : "";
+    };
     const move = (e: PointerEvent) => {
       const r = this.getBoundingClientRect();
       pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    };
-    const leave = () => pointer.set(9, 9);
-    const click = () => {
-      const repo = hovered && THINGS[hovered.id].repo;
-      if (repo) window.open(repo, "_blank", "noopener");
-    };
-    renderer.domElement.addEventListener("pointermove", move);
-    renderer.domElement.addEventListener("pointerleave", leave);
-    renderer.domElement.addEventListener("click", click);
-    const bodies = [...nodes.values()].map((n) => n.body);
-
-    let visible = false;
-    let raf = 0;
-    let last = 0;
-    let lastKey = 0;
-    const draw = (now: number) => {
-      raf = requestAnimationFrame(draw);
-      const dt = Math.min((now - (last || now)) / 1000, 0.1);
-      last = now;
-      clock += dt;
-
       ray.setFromCamera(pointer, camera);
       const hit = ray.intersectObjects(bodies, true)[0];
       let found: Node | undefined;
@@ -888,12 +869,35 @@ class InfraDiagram extends HTMLElement {
         while (o && o !== n.body) o = o.parent;
         if (o) { found = n; break; }
       }
-      if (found !== hovered) {
-        hovered?.name.color.set(C.text);
-        found?.name.color.set(C.primary);
-        hovered = found;
-        renderer.domElement.style.cursor = found && THINGS[found.id].repo ? "pointer" : "";
-      }
+      hover(found);
+    };
+    const leave = () => hover(undefined);
+    const click = () => {
+      const repo = hovered && THINGS[hovered.id].repo;
+      if (repo) window.open(repo, "_blank", "noopener");
+    };
+    renderer.domElement.addEventListener("pointermove", move);
+    renderer.domElement.addEventListener("pointerleave", leave);
+    renderer.domElement.addEventListener("click", click);
+
+    let visible = false;
+    let raf = 0;
+    let last = 0;
+    let lastKey = 0;
+    // 30 frames a second: the motion is slow, and it saves the battery.
+    // Each frame is due a 30th of a second after the last one was due, not
+    // after it was drawn, so a 100 Hz screen still averages 30.
+    let due = 0;
+    const draw = (now: number) => {
+      raf = requestAnimationFrame(draw);
+      if (now < due - 1) return;
+      due = Math.max(due + 1000 / 30, now);
+      const dt = Math.min((now - (last || now)) / 1000, 0.1);
+      last = now;
+      clock += dt;
+      // How far each easing below goes this frame: its rate per 60th of a
+      // second, compounded over the frame, so the frame rate doesn't matter.
+      const ease = (k: number) => 1 - (1 - k) ** (dt * 60);
 
       if (!still) {
         for (let i = queue.findIndex((q) => q.at <= clock); i >= 0; i = queue.findIndex((q) => q.at <= clock))
@@ -915,8 +919,8 @@ class InfraDiagram extends HTMLElement {
       }
 
       for (const n of nodes.values()) {
-        n.lift += ((n === hovered ? 0.4 : 0) - n.lift) * (still ? 1 : 0.2);
-        n.bob *= 0.9;
+        n.lift += ((n === hovered ? 0.4 : 0) - n.lift) * (still ? 1 : ease(0.2));
+        n.bob *= 1 - ease(0.1);
         n.body.position.y = n.lift + Math.sin(n.bob * Math.PI) * 0.35;
         if (!n.keyboard || !n.screen) continue;
         if (n.screen.busy <= clock && !still) {
@@ -933,7 +937,7 @@ class InfraDiagram extends HTMLElement {
           if (s.lines.length > 6) s.lines.shift();
           paint(s);
         }
-        for (const k of n.keyboard.keys) k.position.y += (n.keyboard.rest - k.position.y) * 0.3;
+        for (const k of n.keyboard.keys) k.position.y += (n.keyboard.rest - k.position.y) * ease(0.3);
       }
 
       renderer.render(scene, camera);
@@ -942,7 +946,7 @@ class InfraDiagram extends HTMLElement {
       if (entry.isIntersecting === visible) return;
       visible = entry.isIntersecting;
       if (visible) {
-        last = 0;
+        last = due = 0;
         raf = requestAnimationFrame(draw);
       } else cancelAnimationFrame(raf);
     });
