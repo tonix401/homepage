@@ -1202,13 +1202,23 @@ gives crawlers what they need without it. None of it is written by hand:
 - **`<head>`:** `seoPlugin` injects the description, canonical URL, Open Graph
   and Twitter tags, and schema.org `WebSite` + `Person` JSON-LD. What they say
   lives in the `seo` export of `vscode_website.config.ts`, so a new job or
-  account is an edit there, not in `index.html`.
+  account is an edit there, not in `index.html`. It also sets `theme-color`
+  and an `apple-touch-icon` (`public/apple-touch-icon.png`, since iOS skips
+  SVG favicons).
+- **Title:** `pageTitle` (50–60 characters, what a search result shows uncut)
+  is the `<title>`, `og:title`, `twitter:title` and the prerender's `<h1>`,
+  with the description (about 125 characters) as a `<p>` under it.
+  `websiteTitle` stays the short name in the search bar: the open-folder
+  plugin writes it into `<title>` and the `<h1>`, and `seoPlugin`'s
+  `transformIndexHtml` runs `order: "post"` to replace both (`applyTitle`).
 - **`robots.txt` and `sitemap.xml`** are emitted by the same plugin at build
   time; neither is in `public/`. The sitemap's `lastmod` is the date of the
   last commit to touch the open folder, which is why the deploy workflow checks
   out with `fetch-depth: 0` — a shallow clone would date it by whatever commit
   happened to be HEAD, or not at all.
-- **`public/og-image.png`** is generated and committed:
+- **`public/og-image.png`** is committed. The current one is a hand-taken
+  screenshot of kitty, stretched to 1200×630, so re-running the generator
+  replaces it with the old view. The generator:
   `npm run generate:og` (`scripts/generate-og-image.ts`) starts its own Vite
   server on a spare port, lays out the desktop (teal over the cat, Codium on
   the README with its sidebar collapsed, alone and tiled) and captures

@@ -54,10 +54,13 @@ export const configuration: OpenFolderPluginOptions = {
 /** What search engines and link previews are told; see src/services/seo.ts. */
 export const seo: SeoOptions = {
   title: "Tom Weise",
+  pageTitle: "Tom Weise – Web Developer & Informatics Student Portfolio",
   description:
-    "Tom Weise, web developer and dual informatics student at DHBW Lörrach. Projects, work experience and skills in an Arch Linux desktop in your browser.",
+    "Tom Weise, web developer and informatics student at DHBW Lörrach. Explore my projects in a NixOS desktop in your browser.",
+  themeColor: "#081011",
+  touchIcon: "apple-touch-icon.png",
   image: "og-image.png",
-  imageAlt: "An Arch Linux desktop with the site's README open in Codium",
+  imageAlt: "A kitty terminal on the site's NixOS desktop, showing fastfetch-style system info",
   locale: "en_US",
   contentDir: "./open_folder",
   person: {
