@@ -1,4 +1,4 @@
-## <a href="https://github.com/DHBWLoerrach/TIF24B_AnwProjekt_A" target="_blank" rel="noopener noreferrer">Domus</a>
+## Domus
 
 ![React](badges/react-dark.svg)
 ![Docker](badges/docker.svg)

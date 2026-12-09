@@ -41,7 +41,7 @@ const THINGS: Record<string, { name: string; kind: Kind; color?: string; repo?: 
   cyberchef: { name: "CyberChef", kind: "container", color: "#4f9d69", repo: "https://github.com/gchq/CyberChef", about: "Encode, decode and analyse data" },
   spiderfoot: { name: "SpiderFoot", kind: "container", color: "#3a7bd5", repo: "https://github.com/smicallef/spiderfoot", about: "OSINT scans" },
   pufferfish: { name: "pufferfish", kind: "container", color: "#f2c14e", repo: "https://github.com/tonix401/pufferfish", about: "Knowledge base for my agents" },
-  artex: { name: "ARTEX", kind: "container", color: "#b9b9c0", repo: "https://github.com/yukiteruamano/artex", about: "Offensive-security agents" },
+  artex: { name: "ARTEX", kind: "container", color: "#b9b9c0", about: "Offensive-security agents" },
 };
 
 /**

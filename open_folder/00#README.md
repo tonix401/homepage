@@ -80,9 +80,9 @@ In my free time I am also experimenting with different Linux distros. (ricing is
 ---
 
 <div class="cards">
-  <a href="projects/Arch Desktop.md" class="learnmore"><tv-card tilt="-14" color="#5b5e65" video="tv/wallpapers.mp4"></tv-card>Projects</a>
-  <a href="me/Languages.md" class="learnmore"><tv-card tilt="12" color="#6e7076" video="tv/languages.mp4"></tv-card>Languages</a>
-  <a href="me/Software.md" class="learnmore"><tv-card tilt="-10" color="#4c5058" video="tv/software.mp4"></tv-card>Software</a>
+  <a href="projects/Wake PC.md" class="learnmore"><tv-card tilt="-14" color="#5b5e65" video="tv/wallpapers.mp4"></tv-card>Projects</a>
+  <a href="blog/Language Learning.md" class="learnmore"><tv-card tilt="12" color="#6e7076" video="tv/languages.mp4"></tv-card>Languages</a>
+  <a href="blog/Software.md" class="learnmore"><tv-card tilt="-10" color="#4c5058" video="tv/software.mp4"></tv-card>Software</a>
   <a href="/rss.xml" class="learnmore" target="_blank" rel="noopener noreferrer"><tv-card tilt="15" color="#666462"></tv-card>RSS Feed</a>
 </div>
 
