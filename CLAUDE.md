@@ -19,6 +19,7 @@ npm run links      # links per page: internal and not found by default; -- -a al
                    # on a simple terminal (TERM=dumb, no UTF-8, a pipe) the scripts print plain ASCII, no links or colour: scripts/terminal.ts
 npm run check:links # every link: internal ones as the build checks them, external ones fetched (404/410 fail); -- -i internal only
 npm test           # Vitest (single run); npm run test:watch to watch
+npm run coverage   # line coverage of every src/ and scripts/ file, tested or not; per file in coverage/index.html
 npm run test:mutation # Stryker: mutates src/**/*.ts and reruns the tests (~4 min); report in reports/mutation/index.html
                    # one file while writing its tests: npm run test:mutation -- --mutate src/utils/files.ts
 ```

@@ -29,6 +29,7 @@ dist-ssr
 # project-level Claude config under .claude/ can still be committed.
 .claude/worktrees/
 
-# Stryker's report and its sandbox
+# Coverage and Stryker reports, and Stryker's sandbox
+coverage
 reports
 .stryker-tmp
