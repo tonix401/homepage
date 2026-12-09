@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { type FileNode, type FileType, type TreeNode } from "../services/types";
-import { buildGraph, layoutGraph, linksOf, noteName } from "./graph";
+import { buildGraph, layoutGraph, linksOf, noteName, type Graph, type Point } from "./graph";
 
 function file(path: string, content = "", type: FileType = "md"): FileNode {
   return { kind: "file", name: path.split("/").pop()!, path, type, content };
@@ -61,6 +61,26 @@ describe("linksOf", () => {
 describe("buildGraph", () => {
   const graph = buildGraph(tree);
 
+  it("lists the nodes in tree order, a folder before what it holds, and nothing else", () => {
+    expect(graph.nodes.map((n) => n.id)).toEqual([
+      "README.md",
+      "folder:work experience",
+      "work experience/eschbach.md",
+      "folder:projects",
+      "projects/Arch Desktop.md",
+      "folder:projects/demos",
+      "projects/demos/one.md",
+      "folder:legal",
+      "legal/imprint.html",
+    ]);
+    expect(graph.nodes.find((n) => n.id === "projects/Arch Desktop.md")?.label).toBe("Arch Desktop");
+  });
+
+  it("gives a folder at the root no edge from above", () => {
+    expect(graph.edges.every((e) => e.source && e.target)).toBe(true);
+    expect(graph.edges.filter((e) => e.kind === "folder")).toHaveLength(5);
+  });
+
   it("has a node for every file and every folder", () => {
     expect(graph.nodes.filter((n) => n.kind === "file")).toHaveLength(5);
     expect(graph.nodes.filter((n) => n.kind === "folder").map((n) => n.id)).toEqual([
@@ -118,6 +138,44 @@ describe("layoutGraph", () => {
     expect(d("projects/demos/one.md", "folder:projects/demos")).toBeLessThan(
       d("projects/demos/one.md", "folder:legal"),
     );
+  });
+
+  it("pulls linked nodes closer than unlinked ones, from a start that mixes them", () => {
+    // Two stars, a and b, listed alternately, so the starting circle interleaves them.
+    const ids = ["a0", "b0", "a1", "b1", "a2", "b2", "a3", "b3"];
+    const stars: Graph = {
+      nodes: ids.map((id) => ({ id, kind: "file", label: id })),
+      edges: ["1", "2", "3"].flatMap((n) => [
+        { source: "a0", target: `a${n}`, kind: "link" as const },
+        { source: "b0", target: `b${n}`, kind: "link" as const },
+      ]),
+    };
+    const linked = (a: string, b: string) =>
+      stars.edges.some((e) => (e.source === a && e.target === b) || (e.source === b && e.target === a));
+    const pairs = ids.flatMap((a, i) => ids.slice(i + 1).map((b): [string, string] => [a, b]));
+    const meanOf = (placed: Map<string, Point>, keep: (a: string, b: string) => boolean) => {
+      const kept = pairs.filter(([a, b]) => keep(a, b));
+      const d = ([a, b]: [string, string]) => Math.hypot(placed.get(a)!.x - placed.get(b)!.x, placed.get(a)!.y - placed.get(b)!.y);
+      return kept.reduce((sum, pair) => sum + d(pair), 0) / kept.length;
+    };
+    const ratio = (placed: Map<string, Point>) => meanOf(placed, linked) / meanOf(placed, (a, b) => !linked(a, b));
+    // Unlaid, the edges are as long as any other pair; laid out, they are much shorter.
+    expect(ratio(layoutGraph(stars, 0))).toBeGreaterThan(1);
+    expect(ratio(layoutGraph(stars))).toBeLessThan(0.8);
+  });
+
+  it("ignores an edge to a node the graph does not have", () => {
+    const placed = layoutGraph({
+      nodes: [
+        { id: "a", kind: "file", label: "a" },
+        { id: "b", kind: "file", label: "b" },
+      ],
+      edges: [
+        { source: "a", target: "gone", kind: "link" },
+        { source: "gone", target: "b", kind: "link" },
+      ],
+    });
+    expect([...placed.values()].every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
   });
 
   it("copes with nothing, and with one node", () => {

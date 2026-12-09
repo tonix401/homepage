@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SESSION_KEY, loadDesktop, parseDesktop, saveDesktop } from "./session";
-import { MAX_WINDOWS, defaultDesktop, windowsOf, type Desktop } from "./desktop";
+import { MAX_WINDOWS, WORKSPACE_COUNT, defaultDesktop, windowsOf, type Desktop } from "./desktop";
 
 /** A Storage the node test environment can have, since it has no browser one. */
 function fakeStorage(initial: Record<string, string> = {}): Storage {
@@ -100,6 +100,33 @@ describe("parseDesktop", () => {
       }),
     );
     expect(Object.keys(parsed!.windows)).toEqual(["editor-aaaaaa"]);
+  });
+
+  it("survives hand-edited null and non-object parts instead of throwing", () => {
+    for (const over of [{ windows: null }, { windows: "x" }, { workspaces: null }, { workspaces: 3 }]) {
+      expect(() => parseDesktop(stored(over)), JSON.stringify(over)).not.toThrow();
+    }
+    const parsed = parseDesktop(
+      stored({
+        workspaces: { "1": null, "2": { windows: ["editor-aaaaaa", 7, ""], focus: 3 }, "3": { windows: "editor-aaaaaa" } },
+        windows: { "editor-aaaaaa": { app: "editor", arg: "a.md" }, "browser-bbbbbb": null },
+      }),
+    );
+    expect(parsed!.workspaces).toEqual({ 2: { windows: ["editor-aaaaaa"], focus: "editor-aaaaaa" } });
+    expect(Object.keys(parsed!.windows)).toEqual(["editor-aaaaaa"]);
+  });
+
+  it("keeps the first and last workspace the bar shows", () => {
+    const parsed = parseDesktop(
+      stored({
+        workspace: 1,
+        workspaces: {
+          "1": { windows: ["editor-aaaaaa"], focus: null },
+          [WORKSPACE_COUNT]: { windows: ["browser-bbbbbb"], focus: null },
+        },
+      }),
+    );
+    expect(Object.keys(parsed!.workspaces).map(Number)).toEqual([1, WORKSPACE_COUNT]);
   });
 
   it("ignores a workspace key that is not one the bar shows", () => {

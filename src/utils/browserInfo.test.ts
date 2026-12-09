@@ -25,6 +25,17 @@ describe("osFromUserAgent", () => {
   it("checks Android before Linux, whose name it also carries", () => {
     expect(osFromUserAgent(ANDROID)).not.toBe("Linux");
   });
+
+  it("keeps every digit of a version, minor ones included", () => {
+    expect(osFromUserAgent("Mozilla/5.0 (Linux; Android 13.12; Pixel) Chrome/140")).toBe("Android 13.12");
+    expect(osFromUserAgent("Mozilla/5.0 (iPad; CPU OS 17_10 like Mac OS X) Safari")).toBe("iOS 17.10");
+  });
+
+  it("names the rarer systems, and admits an unknown one", () => {
+    expect(osFromUserAgent("Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1)")).toBe("Windows");
+    expect(osFromUserAgent("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) Chrome/140")).toBe("ChromeOS");
+    expect(osFromUserAgent("curl/8.9.1")).toBe("unknown");
+  });
 });
 
 describe("engineFromUserAgent", () => {
@@ -33,6 +44,14 @@ describe("engineFromUserAgent", () => {
     expect(engineFromUserAgent(EDGE_WIN)).toBe("Blink (Edge 140)");
     expect(engineFromUserAgent(FIREFOX_WIN)).toBe("Gecko (Firefox 142.0)");
     expect(engineFromUserAgent(SAFARI_MAC)).toBe("WebKit (Safari 18.1)");
+  });
+
+  it("keeps a two-digit minor version, takes a bare major one, and admits an unknown engine", () => {
+    expect(engineFromUserAgent("Mozilla/5.0 (X11; Linux) Gecko/20100101 Firefox/115.10")).toBe("Gecko (Firefox 115.10)");
+    expect(engineFromUserAgent("Mozilla/5.0 (X11; Linux) Gecko/20100101 Firefox/142")).toBe("Gecko (Firefox 142)");
+    expect(engineFromUserAgent("Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/17.10 Safari/605")).toBe("WebKit (Safari 17.10)");
+    expect(engineFromUserAgent("Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/17 Safari/605")).toBe("WebKit (Safari 17)");
+    expect(engineFromUserAgent("curl/8.9.1")).toBe("unknown");
   });
 });
 
@@ -45,6 +64,20 @@ describe("gpuName", () => {
     expect(gpuName("ANGLE (AMD, AMD Radeon RX 6700 XT (radeonsi, navi22, LLVM 18.1.8), OpenGL 4.6)")).toBe(
       "AMD Radeon RX 6700 XT",
     );
+  });
+
+  it("takes the only part ANGLE gives, and keeps the whole string when nothing is left", () => {
+    expect(gpuName("ANGLE (Apple M2 Max)")).toBe("Apple M2 Max");
+    expect(gpuName("ANGLE (Vendor, )")).toBe("ANGLE (Vendor, )");
+    // Parentheses that close before the comma do not hide it.
+    expect(gpuName("ANGLE (Intel (R), Intel Arc A770 (0x56A0) Direct3D11, D3D11)")).toBe("Intel Arc A770");
+  });
+
+  it("trims what is left, and only cuts a bus suffix at the very end", () => {
+    expect(gpuName("  Apple GPU  ")).toBe("Apple GPU");
+    expect(gpuName("ANGLE (NVIDIA,  NVIDIA GeForce GTX 1080  OpenGL 4.6, OpenGL)")).toBe("NVIDIA GeForce GTX 1080");
+    expect(gpuName("Radeon/PCI/SSE2 Pro")).toBe("Radeon/PCI/SSE2 Pro");
+    expect(gpuName("GeForce 6200/PCI/SSE2")).toBe("GeForce 6200");
   });
 
   it("passes a plain or deliberately vague renderer through", () => {
@@ -69,6 +102,23 @@ describe("refreshRate", () => {
 
   it("uses the median, so dropped frames do not count", () => {
     expect(refreshRate([16.7, 16.6, 33.4, 16.7, 50, 16.7, 16.6])).toBe(60);
+  });
+
+  it("takes the median of unsorted intervals, not the middle one as measured", () => {
+    // As measured the middle one is 33.4 ms (30 Hz); sorted, it is 16.7 ms.
+    expect(refreshRate([16.7, 16.7, 33.4, 50, 16.6])).toBe(60);
+  });
+
+  it("ignores intervals that cannot be a frame's", () => {
+    expect(refreshRate([0, -5, Infinity, NaN, 8.33, 8.33, 8.33])).toBe(120);
+    expect(refreshRate([0, -1, NaN])).toBeNull();
+  });
+
+  it("snaps within 6% of the nearest rate and no further", () => {
+    expect(refreshRate([1000 / 63])).toBe(60); // 5% off
+    expect(refreshRate([1000 / 64])).toBe(64); // 6.7% off
+    expect(refreshRate([1000 / 57.5])).toBe(60); // nearer 60 than 50, and within 6%
+    expect(refreshRate([1000 / 52])).toBe(50); // nearer 50 than 60
   });
 
   it("rounds a rate that matches no common one, and is null with nothing measured", () => {

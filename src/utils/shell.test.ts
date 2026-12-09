@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { type FileNode, type TreeNode } from "../services/types";
 import {
+  HOST,
   type Line,
   cat,
   cd,
   complete,
+  date,
   file as fileCommand,
   formatArg,
   formatModified,
@@ -24,6 +26,7 @@ import {
   tokenize,
   transfers,
   trimScrollback,
+  uname,
 } from "./shell";
 
 function file(path: string, content = ""): FileNode {
@@ -103,6 +106,15 @@ describe("tokenize", () => {
   it("keeps an empty quoted word, and runs an unclosed quote to the end", () => {
     expect(tokenize(`echo '' x`)).toEqual(["echo", "", "x"]);
     expect(tokenize(`echo "a b`)).toEqual(["echo", "a b"]);
+  });
+
+  it("keeps a backslash that escapes nothing, at the end, quoted or not", () => {
+    expect(tokenize(`echo a\\`)).toEqual(["echo", "a\\"]);
+    expect(tokenize(`echo "a\\`)).toEqual(["echo", "a\\"]);
+  });
+
+  it("splits on any whitespace, not just spaces", () => {
+    expect(tokenize("ls\tprojects\nx")).toEqual(["ls", "projects", "x"]);
   });
 });
 
@@ -196,6 +208,30 @@ describe("ls", () => {
     expect(lines[1].find((s) => s.text.trim() === "root")?.tone).toBeUndefined();
     expect(lines[1].find((s) => s.text === "t")).toMatchObject({ tone: "magenta", bold: false });
     expect(lines.at(-1)?.find((s) => s.text.trim() === "tom")).toMatchObject({ tone: "yellow", bold: true });
+  });
+
+  it("colours each permission bit, the owner's bold and every unset one dim", () => {
+    const bits = (line: Line) => line.slice(0, 10).map((s) => [s.text, s.tone ?? null, Boolean(s.bold)]);
+    const [, folder, readme] = ls(dated, "", [], now).lines;
+    expect(bits(folder)).toEqual([
+      ["d", "blue", true],
+      ["r", "yellow", true],
+      ["w", "red", true],
+      ["x", "green", true],
+      ["r", "yellow", false],
+      ["w", "red", false],
+      ["x", "green", false],
+      ["r", "yellow", false],
+      ["w", "red", false],
+      ["t", "magenta", false],
+    ]);
+    expect(bits(readme).slice(0, 4)).toEqual([
+      [".", null, false],
+      ["r", "yellow", true],
+      ["w", "red", true],
+      ["-", "dim", true],
+    ]);
+    expect(bits(readme)[5]).toEqual(["-", "dim", true]);
   });
 
   it("shows only an empty folder open", () => {
@@ -504,6 +540,19 @@ describe("git", () => {
     expect(gitDistance("lo", "log")).toBe(1);
     expect(gitDistance("logg", "log")).toBe(3);
     expect(gitDistance("lag", "log")).toBe(2);
+    // Insertions cost 1 and deletions 3, whole words of them included.
+    expect(gitDistance("", "log")).toBe(3);
+    expect(gitDistance("log", "")).toBe(9);
+    expect(gitDistance("comit", "commit")).toBe(1);
+    expect(gitDistance("xyz", "log")).toBe(6);
+    // A swap is free in the middle of a word too, not only at its start.
+    expect(gitDistance("sattus", "status")).toBe(0);
+    expect(gitDistance("hepl", "help")).toBe(0);
+  });
+
+  it("names every command tied for closest, a prefix match first", () => {
+    expect(text(git(["st"], repo).lines).slice(2)).toEqual(["The most similar commands are", "\tstatus", "\tlog"]);
+    expect(text(git(["gol"], repo).lines).slice(2)).toEqual(["The most similar command is", "\tlog"]);
   });
 });
 
@@ -564,5 +613,21 @@ describe("man", () => {
     expect(result.failed).toBe(true);
     expect(text(result.lines)[0]).toBe("No manual entry for nope");
     expect(text(result.lines)).toContain("    pwd - print the working folder");
+  });
+});
+
+describe("uname and date", () => {
+  it("prints the kernel's name, and everything with -a or --all", () => {
+    expect(text(uname([]))).toEqual(["Linux"]);
+    expect(text(uname(["-r"]))).toEqual(["Linux"]);
+    const all = `Linux ${HOST} 6.17.9-arch1-1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux`;
+    expect(text(uname(["-a"]))).toEqual([all]);
+    expect(text(uname(["--all"]))).toEqual([all]);
+  });
+
+  it("lays the date out as coreutils does, a one-digit day padded with a space", () => {
+    // Local times, so the result holds in any zone; only the zone's name varies.
+    expect(text(date(new Date(2026, 2, 1, 9, 5, 7)))[0]).toMatch(/^Sun Mar {2}1 09:05:07 \S+ 2026$/);
+    expect(text(date(new Date(2026, 10, 27, 14, 3, 11)))[0]).toMatch(/^Fri Nov 27 14:03:11 \S+ 2026$/);
   });
 });

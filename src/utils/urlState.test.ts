@@ -63,6 +63,19 @@ describe("encodeDesktop and decodeDesktop", () => {
     expect(decodeDesktop(link([1, "en", 0, 1, "nope"]))).toBeNull();
     expect(decodeDesktop(link([1, "en", 0, 1, [[1, 0, [["editor-a", 7, null]]]]]))).toBeNull();
     expect(decodeDesktop(link([1, "en", 0, 1, [[1, 0, [["editor-a", "editor", 5]]]]]))).toBeNull();
+    // Each part of a workspace entry on its own: not an array, a non-numeric key or focus, windows not a list.
+    const window = ["editor-aaaaaa", "editor", null];
+    expect(decodeDesktop(link([1, "en", 0, 1, ["nope"]]))).toBeNull();
+    expect(decodeDesktop(link([1, "en", 0, 1, [["1", 0, [window]]]]))).toBeNull();
+    expect(decodeDesktop(link([1, "en", 0, 1, [[1, "0", [window]]]]))).toBeNull();
+    expect(decodeDesktop(link([1, "en", 0, 1, [[1, 0, window]]]))).toBeNull();
+    expect(decodeDesktop(link([1, "en", 0, 1, [[1, 0, "nope"]]]))).toBeNull();
+    expect(decodeDesktop(link([1, "en", 0, 1, [[1, 0, [[7, "editor", null]]]]]))).toBeNull();
+  });
+
+  it("refuses bytes that are not UTF-8", () => {
+    const latin1 = btoa(String.fromCharCode(...new TextEncoder().encode('[1,"'), 0xe9, ...new TextEncoder().encode('"]')));
+    expect(decodeDesktop(`#${latin1}`)).toBeNull();
   });
 
   it("repairs what was hand-edited", () => {
