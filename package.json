@@ -16,7 +16,8 @@
     "sync:cat": "node scripts/sync-cat.ts",
     "tree": "node scripts/show-tree.ts",
     "links": "node scripts/show-links.ts",
-    "check:links": "node scripts/check-links.ts"
+    "check:links": "node scripts/check-links.ts",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "@vscode/codicons": "0.0.45",
@@ -31,6 +32,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "24.12.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

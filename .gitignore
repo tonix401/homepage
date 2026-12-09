@@ -28,3 +28,7 @@ dist-ssr
 # eslint collect every file twice. Only this subdirectory is ignored, so
 # project-level Claude config under .claude/ can still be committed.
 .claude/worktrees/
+
+# Stryker's report and its sandbox
+reports
+.stryker-tmp

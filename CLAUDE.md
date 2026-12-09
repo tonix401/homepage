@@ -19,7 +19,16 @@ npm run links      # links per page: internal and not found by default; -- -a al
                    # on a simple terminal (TERM=dumb, no UTF-8, a pipe) the scripts print plain ASCII, no links or colour: scripts/terminal.ts
 npm run check:links # every link: internal ones as the build checks them, external ones fetched (404/410 fail); -- -i internal only
 npm test           # Vitest (single run); npm run test:watch to watch
+npm run test:mutation # Stryker: mutates src/**/*.ts and reruns the tests (~4 min); report in reports/mutation/index.html
+                   # one file while writing its tests: npm run test:mutation -- --mutate src/utils/files.ts
 ```
+
+Mutation testing shows what the tests miss: each surviving mutant is a change to
+the code no test notices. Many survivors are equivalent (a guard that a later
+step such as `repairDesktop` also covers), so read them rather than chase a
+score. `vitest.stryker.config.ts` leaves out `seo.integration.test.ts`: it
+builds with Vite's own copy of the modules, which the mutants never reach, so
+`seo.ts` and `rss.ts` score lower there than they are actually tested.
 
 ## Architecture
 
