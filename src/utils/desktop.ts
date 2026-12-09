@@ -179,7 +179,8 @@ function putWorkspace(desktop: Desktop, workspace: number, next: WorkspaceRecord
  */
 export function openWindow(desktop: Desktop, spec: WindowSpec): Desktop {
   const workspace = getWorkspace(desktop, desktop.workspace);
-  const evicted = workspace.windows.slice(0, workspace.windows.length - (MAX_WINDOWS - 1));
+  // Clamped: a negative end would make `slice` count from the back, and evict below the cap.
+  const evicted = workspace.windows.slice(0, Math.max(0, workspace.windows.length - (MAX_WINDOWS - 1)));
   const kept = workspace.windows.slice(evicted.length);
   const rest = { ...desktop.windows };
   for (const id of evicted) delete rest[id];

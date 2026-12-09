@@ -201,6 +201,14 @@ describe("openWindow", () => {
     expect(args(next, 1)).toEqual(["a.md"]);
   });
 
+  it("keeps every column below the cap", () => {
+    for (let count = 0; count < MAX_WINDOWS; count++) {
+      const strip = build({ 1: Array.from({ length: count }, (_, i) => `${i}.md`) });
+      const next = openWindow(strip.desktop, { app: "editor", arg: "extra.md" });
+      expect(args(next), `opening onto ${count}`).toEqual([...Array.from({ length: count }, (_, i) => `${i}.md`), "extra.md"]);
+    }
+  });
+
   it("closes the leftmost column to open past the cap", () => {
     const full = build({ 1: Array.from({ length: MAX_WINDOWS }, (_, i) => `${i}.md`) });
     const leftmost = getWorkspace(full.desktop, 1).windows[0];
