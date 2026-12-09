@@ -1,5 +1,7 @@
 # My Language collection
 
+<!-- description: Why I learn languages, and how far I got with each. -->
+
 
 ### 🇩🇪 German - native
 

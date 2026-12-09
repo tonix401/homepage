@@ -6,7 +6,9 @@
  * The site has no per-file URL (`utils/urlState.ts`: the address is the whole
  * desktop), so an item links to a desktop of one fullscreen editor on the post.
  * A post's date is its last commit (`FileNode.modified`), so a post needs no
- * frontmatter.
+ * frontmatter. Its description is what it says in a comment of its own,
+ * `<!-- description: … -->`, which the page doesn't show; a post without one
+ * has none.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -28,6 +30,7 @@ export interface RssItem {
   title: string;
   /** The post's path in the viewer: `blog/hello.md`. */
   path: string;
+  /** From the post's `<!-- description: … -->`; empty when it has none. */
   summary: string;
   /** ISO 8601; `null` when unknown, and the item then carries no date. */
   date: string | null;
@@ -63,19 +66,13 @@ function titleOf(file: FileNode): string {
   return file.content.match(/^#\s+(.+)$/m)?.[1].trim() ?? file.name.replace(/\.md$/, "");
 }
 
-/** The first paragraph that is not a heading, with Markdown's marks removed, cut at 280 characters. */
+/**
+ * The post's own `<!-- description: … -->`, on one line or several, else
+ * nothing. A guess from the text would take whatever a post opens with, and
+ * posts here often open with a `<style>` block.
+ */
 function summaryOf(content: string): string {
-  const paragraph = content
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .find((block) => block && !block.startsWith("#"));
-  const text = (paragraph ?? "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^>\s?/gm, "")
-    .replace(/[*`]/g, "")
-    .replace(/(^|\W)_([^_]+)_(?=\W|$)/g, "$1$2")
-    .replace(/\s+/g, " ");
-  return text.length > 280 ? `${text.slice(0, 279)}…` : text;
+  return content.match(/<!--\s*description:\s*([\s\S]*?)\s*-->/i)?.[1].replace(/\s+/g, " ") ?? "";
 }
 
 function findFolder(tree: readonly TreeNode[], path: string): TreeNode[] {
@@ -129,7 +126,8 @@ export function rssXml(options: RssOptions, siteUrl: string, items: readonly Rss
         `      <guid isPermaLink="false">${escapeXml(item.path)}</guid>`,
         ...(item.date ? [`      <pubDate>${date(item.date)}</pubDate>`] : []),
         // A reader renders `description` as HTML, so the summary is text to escape twice.
-        `      <description>${escapeXml(escapeXml(item.summary))}</description>`,
+        // A post with none has no `description`: an item needs only a title.
+        ...(item.summary ? [`      <description>${escapeXml(escapeXml(item.summary))}</description>`] : []),
         `    </item>`,
       ];
     }),

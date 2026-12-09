@@ -20,7 +20,7 @@ const tree: TreeNode[] = [
     kind: "folder",
     name: "blog",
     children: [
-      post("old.md", "# Old <post>\n\nFirst **bold** [link](x.md) text.", "2026-01-01T00:00:00Z"),
+      post("old.md", "# Old <post>\n\n<!-- description: What R&D\n  means here. -->\n\nFirst **bold** [link](x.md) text.", "2026-01-01T00:00:00Z"),
       post("new.md", "No heading here.", "2026-03-01T00:00:00Z"),
       { kind: "file", name: "pic.png", path: "blog/pic.png", type: "unsupported", content: "" },
     ],
@@ -46,16 +46,16 @@ describe("rssItems", () => {
     expect(items.map((item) => item.title)).toEqual(["Old <post>", "new"]);
   });
 
-  it("summarises the first paragraph without Markdown marks", () => {
-    expect(rssItems(tree, "blog")[0].summary).toBe("First bold link text.");
+  it("takes the description from the post's comment, on one line", () => {
+    expect(rssItems(tree, "blog")[0].summary).toBe("What R&D means here.");
   });
 
-  it("keeps angle brackets and snake_case, drops emphasis and quote marks", () => {
+  it("has no description without the comment, whatever the post opens with", () => {
     const items = rssItems(
-      [{ kind: "folder", name: "blog", children: [post("a.md", "> Use <b> and my_var, _really_ **now**.")] }],
+      [{ kind: "folder", name: "blog", children: [post("a.md", "<style>p { color: red }</style>\n\nSome text.")] }],
       "blog",
     );
-    expect(items[0].summary).toBe("Use <b> and my_var, really now.");
+    expect(items[0].summary).toBe("");
   });
 
   it("is empty for a missing folder", () => {
@@ -74,6 +74,10 @@ describe("rssXml", () => {
   it("escapes a summary for HTML as well, since a reader renders it as HTML", () => {
     const xml = rssXml(options, "https://a.dev/", [{ title: "t", path: "blog/a.md", summary: "R&D <div>", date: null }]);
     expect(xml).toContain("<description>R&amp;amp;D &amp;lt;div&amp;gt;</description>");
+  });
+
+  it("leaves out the description of a post without one", () => {
+    expect(xml.split("<item>")[2]).not.toContain("<description>");
   });
 
   it("dates items in RFC 822", () => {

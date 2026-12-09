@@ -1224,12 +1224,16 @@ gives crawlers what they need without it. None of it is written by hand:
 
 `rssPlugin` (`src/services/rss.ts`) emits `rss.xml` from the `blog` folder
 (`rss` in `vscode_website.config.ts`). A post has no frontmatter: its title is
-the first `# heading`, its date the last commit, and its description
-`summaryOf`'s guess, the first block that isn't a heading, with markdown marks
-stripped and cut at 280 characters. The guess knows nothing about HTML, so a
-post that opens with `<style>` or `<br>` gets that as its description (as of
-2026-12-09 the Software, Also Try and Buttons posts do). Start a post with a
-prose paragraph, or teach `summaryOf` to skip HTML blocks.
+the first `# heading`, its date the last commit, and its description what it
+says in a comment of its own, anywhere in the post:
+
+```html
+<!-- description: Why I learn languages, and how far I got with each. -->
+```
+
+The page doesn't show the comment (the viewer and the prerender both drop
+it). A post without one has no `<description>` in the feed; the text is not
+guessed, because posts here often open with a `<style>` block.
 
 ### Homelab diagram (`src/components/infra-diagram.ts`)
 
