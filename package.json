@@ -25,13 +25,15 @@
     "react-markdown": "10.1.0",
     "rehype-raw": "7.0.0",
     "remark-gfm": "4.0.1",
-    "shiki": "4.6.0"
+    "shiki": "4.6.0",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.12.3",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.0",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
