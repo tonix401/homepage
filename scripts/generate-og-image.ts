@@ -5,25 +5,22 @@
  *
  *   npm run generate:og
  *
- * The output is committed, like the palettes, because CI has no reason to run
- * a browser — re-run this when the desktop's look changes enough that the
- * preview no longer matches it.
+ * The output is committed, like the palettes, so a deploy takes no screenshot
+ * — re-run this when the desktop's look changes enough that the preview no
+ * longer matches it.
  *
  * It starts its own Vite server on a spare port, so it neither needs nor
- * disturbs a running dev server, and drives headless Chromium over the
- * DevTools protocol with Node's own WebSocket: nothing to install. Set
- * CHROMIUM to use a binary other than `chromium` on the PATH.
+ * disturbs a running dev server, and drives headless Chromium with
+ * `chromium.ts` (which says how it finds the binary).
  */
 
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createServer } from "vite";
 import { OG_IMAGE_SIZE } from "../src/services/seo.ts";
+import { launchChromium } from "./chromium.ts";
 
 const OUT = resolve("public/og-image.png");
-const DEBUG_PORT = 9333;
 /** How long the app gets to load, and then to settle after the reload. */
 const SETTLE_MS = 4000;
 
@@ -55,68 +52,15 @@ const LAYOUT = `(() => {
     location.reload();
   })()`;
 
-async function connect(port: number): Promise<WebSocket> {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    await sleep(200);
-    try {
-      const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as {
-        type: string;
-        webSocketDebuggerUrl: string;
-      }[];
-      const page = targets.find((t) => t.type === "page");
-      if (page) {
-        const ws = new WebSocket(page.webSocketDebuggerUrl);
-        await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-        return ws;
-      }
-    } catch {
-      // Chromium is still starting.
-    }
-  }
-  throw new Error(`Chromium never opened its debugging port ${port}`);
-}
-
-function protocol(ws: WebSocket) {
-  let seq = 0;
-  const pending = new Map<number, { resolve: (r: unknown) => void; reject: (e: unknown) => void }>();
-  ws.addEventListener("message", (event) => {
-    const message = JSON.parse(String(event.data));
-    const call = pending.get(message.id);
-    if (!call) return;
-    pending.delete(message.id);
-    if (message.error) call.reject(new Error(message.error.message));
-    else call.resolve(message.result);
-  });
-  return <T = unknown>(method: string, params: object = {}) =>
-    new Promise<T>((resolve, reject) => {
-      const id = ++seq;
-      pending.set(id, { resolve: resolve as (r: unknown) => void, reject });
-      ws.send(JSON.stringify({ id, method, params }));
-    });
-}
-
 const server = await createServer({ server: { port: 8099, strictPort: false }, logLevel: "error" });
 await server.listen();
 const url = server.resolvedUrls?.local[0];
 if (!url) throw new Error("the Vite server reported no local URL");
 
-const profile = mkdtempSync(join(tmpdir(), "og-image-"));
-const chrome = spawn(process.env.CHROMIUM ?? "chromium", [
-  "--headless=new",
-  "--hide-scrollbars",
-  `--remote-debugging-port=${DEBUG_PORT}`,
-  `--user-data-dir=${profile}`,
-  "about:blank",
-]);
+const browser = await launchChromium(OG_IMAGE_SIZE);
 
 try {
-  const ws = await connect(DEBUG_PORT);
-  const send = protocol(ws);
-  await send("Emulation.setDeviceMetricsOverride", {
-    ...OG_IMAGE_SIZE,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
+  const { send } = browser;
   await send("Page.navigate", { url });
   await sleep(SETTLE_MS);
   await send("Runtime.evaluate", { expression: LAYOUT });
@@ -128,9 +72,7 @@ try {
   const { data } = await send<{ data: string }>("Page.captureScreenshot", { format: "png" });
   writeFileSync(OUT, Buffer.from(data, "base64"));
   console.log(`wrote ${OUT} (${OG_IMAGE_SIZE.width}×${OG_IMAGE_SIZE.height})`);
-  ws.close();
 } finally {
-  chrome.kill();
+  await browser.close();
   await server.close();
-  rmSync(profile, { recursive: true, force: true });
 }

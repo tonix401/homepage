@@ -3,8 +3,8 @@ import { configDefaults, defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    // A Stryker run that fails leaves a copy of the repo here.
-    exclude: [...configDefaults.exclude, ".stryker-tmp/**"],
+    // The browser smoke test takes ~15 s, so it runs on its own: `npm run test:smoke`.
+    exclude: [...configDefaults.exclude, ".stryker-tmp/**", "scripts/smoke.test.ts"],
     // `npm run coverage`: the summary in the terminal, every file in coverage/index.html.
     coverage: {
       provider: "v8",

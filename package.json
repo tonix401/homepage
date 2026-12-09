@@ -18,7 +18,8 @@
     "links": "node scripts/show-links.ts",
     "check:links": "node scripts/check-links.ts",
     "test:mutation": "stryker run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "test:smoke": "vitest run --config vitest.smoke.config.ts"
   },
   "dependencies": {
     "@vscode/codicons": "0.0.45",

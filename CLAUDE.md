@@ -19,6 +19,7 @@ npm run links      # links per page: internal and not found by default; -- -a al
                    # on a simple terminal (TERM=dumb, no UTF-8, a pipe) the scripts print plain ASCII, no links or colour: scripts/terminal.ts
 npm run check:links # every link: internal ones as the build checks them, external ones fetched (404/410 fail); -- -i internal only
 npm test           # Vitest (single run); npm run test:watch to watch
+npm run test:smoke # the built site in headless Chromium: every launcher app opens, nothing throws (~15 s; CI runs it before deploying)
 npm run coverage   # line coverage of every src/ and scripts/ file, tested or not; per file in coverage/index.html
 npm run test:mutation # Stryker: mutates src/**/*.ts and reruns the tests (~4 min); report in reports/mutation/index.html
                    # one file while writing its tests: npm run test:mutation -- --mutate src/utils/files.ts
@@ -31,8 +32,14 @@ score. `vitest.stryker.config.ts` leaves out `seo.integration.test.ts`: it
 builds with Vite's own copy of the modules, which the mutants never reach, so
 `seo.ts` and `rss.ts` score lower there than they are actually tested.
 
-`fileStore.ts` is tested against `fake-indexeddb`; each test re-imports the
-module for a fresh store, as a page load would.
+The unit tests run in Node with no DOM, so components are only exercised by
+`scripts/smoke.test.ts`. It builds the site, serves it with `vite preview` and
+drives Chromium through `scripts/chromium.ts` (the same DevTools-protocol helper
+`generate-og-image.ts` uses; `CHROMIUM` picks the binary, and CI uses the
+runner's Google Chrome with `--no-sandbox`). It fails on any uncaught exception,
+`console.error` or failed load. `npm test` leaves it out for speed, so run it
+after touching a component. `fileStore.ts` is tested against `fake-indexeddb`;
+each test re-imports the module for a fresh store, as a page load would.
 
 ## Architecture
 
