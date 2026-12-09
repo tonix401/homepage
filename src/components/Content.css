@@ -207,6 +207,10 @@
   }
 }
 
+.vscode-md-area * {
+  font-size: 1.03em;
+}
+
 .vscode-md-area h1,
 .vscode-md-area h2,
 .vscode-md-area h3,
@@ -219,9 +223,9 @@
   line-height: 1.3;
 }
 
-.vscode-md-area h1 { font-size: 2em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
-.vscode-md-area h2 { font-size: 1.5em; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
-.vscode-md-area h3 { font-size: 1.2em; }
+.vscode-md-area h1 { font-size: 3.6em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+.vscode-md-area h2 { font-size: 2.55em; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+.vscode-md-area h3 { font-size: 1.5em; }
 
 .vscode-md-area p { margin: 0.7em 0; }
 
