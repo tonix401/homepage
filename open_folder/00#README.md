@@ -85,7 +85,3 @@ In my free time I am also experimenting with different Linux distros. (ricing is
   <a href="blog/Software.md" class="learnmore"><tv-card tilt="-10" color="#4c5058" video="tv/software.mp4"></tv-card>Software</a>
   <a href="/rss.xml" class="learnmore" target="_blank" rel="noopener noreferrer"><tv-card tilt="15" color="#666462"></tv-card>RSS Feed</a>
 </div>
-
----
-
-Other peoples cool websites
