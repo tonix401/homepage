@@ -13,15 +13,30 @@ export const TV = { SIZE: 2.8, SW: 2.15, SH: 1.65, SY: 0.3 } as const;
  * uses. The higher the norm, the squarer the ball: that is the 3D squircle:
  * flatter along the sides, tighter at the corner. The flat faces come out
  * unchanged.
+ *
+ * `segments` counts the steps across one rounded edge. The flat middle of a
+ * face is a single quad, so a box costs about 6 * 2 * (2 * segments + 1)^2
+ * triangles, however big it is. The normals come from the surface's gradient,
+ * not from the triangles, so the big flat quads stay evenly lit.
  */
-export function squircleBox(T: Three, mergeVertices: typeof MergeVertices, w: number, h: number, d: number, r: number, n: number, segments = 40) {
-  const box = new T.BoxGeometry(w, h, d, segments, segments, segments);
+export function squircleBox(T: Three, mergeVertices: typeof MergeVertices, w: number, h: number, d: number, r: number, n: number, segments = 12, view?: { x: number; y: number; z: number }) {
+  const steps = 2 * segments + 1;
+  const box = new T.BoxGeometry(w, h, d, steps, steps, steps);
   box.deleteAttribute("normal");
   box.deleteAttribute("uv");
+  // Move the evenly spaced grid lines: `segments` of them inside each rounded
+  // edge, none across the flat middle.
+  const bx = box.attributes.position;
+  const squeeze = (v: number, half: number) => {
+    const i = Math.round(((v + half) / (2 * half)) * steps);
+    return i <= segments ? -half + (r * i) / segments : half - r + (r * (i - segments - 1)) / segments;
+  };
+  for (let i = 0; i < bx.count; i++) bx.setXYZ(i, squeeze(bx.getX(i), w / 2), squeeze(bx.getY(i), h / 2), squeeze(bx.getZ(i), d / 2));
   const body = mergeVertices(box);
   const inner = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
   const p = new T.Vector3();
   const bp = body.attributes.position;
+  const normals = new Float32Array(bp.count * 3);
   for (let i = 0; i < bp.count; i++) {
     p.fromBufferAttribute(bp, i);
     const c = p.clone().clamp(inner.clone().negate(), inner);
@@ -29,8 +44,24 @@ export function squircleBox(T: Three, mergeVertices: typeof MergeVertices, w: nu
     const len = (Math.abs(p.x) ** n + Math.abs(p.y) ** n + Math.abs(p.z) ** n) ** (1 / n);
     if (len > 0) p.multiplyScalar(r / len);
     bp.setXYZ(i, c.x + p.x, c.y + p.y, c.z + p.z);
+    // The surface is |x|^N + |y|^N + |z|^N = r^N around `c`: its normal is the gradient.
+    const nv = new T.Vector3(Math.sign(p.x) * Math.abs(p.x) ** (n - 1), Math.sign(p.y) * Math.abs(p.y) ** (n - 1), Math.sign(p.z) * Math.abs(p.z) ** (n - 1)).normalize();
+    normals.set([nv.x, nv.y, nv.z], i * 3);
   }
-  body.computeVertexNormals();
+  body.setAttribute("normal", new T.BufferAttribute(normals, 3));
+
+  // With a fixed camera (`view`: from the scene towards it), the triangles that
+  // clearly face away are never seen, so they are not kept. Sides that are
+  // edge-on stay.
+  if (view) {
+    const bn = body.attributes.normal, idx = body.index!, keep: number[] = [];
+    const away = (i: number) => bn.getX(i) * view.x + bn.getY(i) * view.y + bn.getZ(i) * view.z < -0.2;
+    for (let i = 0; i < idx.count; i += 3) {
+      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+      if (!(away(a) && away(b) && away(c))) keep.push(a, b, c);
+    }
+    body.setIndex(keep);
+  }
 
   // The body has no uvs, so each point is projected flat along the axis its
   // normal points down; the grain is too fine for the seams on the rounded
@@ -158,7 +189,7 @@ export function buildTv(T: Three, mergeVertices: typeof MergeVertices, color: TH
 export function buildKeyboard(T: Three, mergeVertices: typeof MergeVertices, color: THREE.ColorRepresentation, grain: THREE.Texture) {
   const W = 3.5, D = 1.4, H = 0.28;
   const board = new T.Group();
-  const base = new T.Mesh(squircleBox(T, mergeVertices, W, H, D, 0.12, 4, 12), plastic(T, color, grain));
+  const base = new T.Mesh(squircleBox(T, mergeVertices, W, H, D, 0.12, 4, 3), plastic(T, color, grain));
   base.position.y = H / 2;
   board.add(base);
   const capMaterial = new T.MeshStandardMaterial({ color: 0xe3e1da, roughness: 0.55 });

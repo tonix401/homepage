@@ -122,6 +122,9 @@ infra-diagram .links { position: absolute; margin: 0; padding: 0; width: 1px; he
 
 type Three = typeof THREE;
 
+/** From the scene towards the (fixed, orthographic) camera. */
+const VIEW = { x: 0, y: 1.35 / Math.hypot(1.35, 0.9), z: 0.9 / Math.hypot(1.35, 0.9) };
+
 // ---- Models ----
 // Each faces +z, stands on y = 0 and fits in a cell about 3 units across.
 
@@ -129,13 +132,13 @@ type Three = typeof THREE;
 function container(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, color: string) {
   const g = new T.Group();
   const L = 2.8, H = 1.3, D = 1.4;
-  const box = new T.Mesh(squircleBox(T, mv, L, H, D, 0.1, 4, 10), plastic(T, color, grain));
+  const box = new T.Mesh(squircleBox(T, mv, L, H, D, 0.1, 4, 3, VIEW), plastic(T, color, grain));
   box.position.y = H / 2;
   g.add(box);
   const rib = new T.BoxGeometry(0.1, H - 0.28, 0.06);
   const ribMat = plastic(T, new T.Color(color).multiplyScalar(0.82), grain);
   for (let i = 0; i < 9; i++)
-    for (const z of [D / 2, -D / 2]) {
+    for (const z of [D / 2]) {
       const r = new T.Mesh(rib, ribMat);
       r.position.set(-L / 2 + 0.35 + (i * (L - 0.7)) / 8, H / 2, z);
       g.add(r);
@@ -146,7 +149,7 @@ function container(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, col
 /** Keycloak: the one login, as a padlock. */
 function padlock(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
   const g = new T.Group();
-  const body = new T.Mesh(squircleBox(T, mv, 1.9, 1.5, 1, 0.3, 4, 12), plastic(T, WHITE, grain));
+  const body = new T.Mesh(squircleBox(T, mv, 1.9, 1.5, 1, 0.3, 4, 4, VIEW), plastic(T, WHITE, grain));
   body.position.y = 0.75;
   const metal = new T.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.3, metalness: 0.9 });
   const shackle = new T.Mesh(new T.TorusGeometry(0.58, 0.13, 12, 32, Math.PI), metal);
@@ -162,7 +165,7 @@ function padlock(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
 
 function miniPc(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
   const g = new T.Group();
-  const box = new T.Mesh(squircleBox(T, mv, 1.5, 2.4, 2, 0.2, 4, 12), plastic(T, WHITE, grain));
+  const box = new T.Mesh(squircleBox(T, mv, 1.5, 2.4, 2, 0.2, 4, 4, VIEW), plastic(T, WHITE, grain));
   box.position.y = 1.2;
   g.add(box);
   const vent = new T.MeshStandardMaterial({ color: INDIGO, roughness: 0.5 });
@@ -179,7 +182,7 @@ function miniPc(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
 
 function laptop(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, screen: THREE.Texture) {
   const g = new T.Group();
-  const base = new T.Mesh(squircleBox(T, mv, 2.7, 0.18, 1.9, 0.08, 4, 10), plastic(T, WHITE, grain));
+  const base = new T.Mesh(squircleBox(T, mv, 2.7, 0.18, 1.9, 0.08, 4, 3, VIEW), plastic(T, WHITE, grain));
   base.position.y = 0.09;
   g.add(base);
   const kb = buildKeyboard(T, mv, WHITE, grain);
@@ -190,7 +193,7 @@ function laptop(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, screen
   const hinge = new T.Group();
   hinge.position.set(0, 0.18, -0.9);
   hinge.rotation.x = -0.28;
-  const lid = new T.Mesh(squircleBox(T, mv, 2.7, 1.8, 0.12, 0.06, 4, 10), plastic(T, WHITE, grain));
+  const lid = new T.Mesh(squircleBox(T, mv, 2.7, 1.8, 0.12, 0.06, 4, 3, VIEW), plastic(T, WHITE, grain));
   lid.position.y = 0.9;
   const glass = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), new T.MeshBasicMaterial({ map: screen }));
   glass.position.set(0, 0.9, 0.065);
@@ -201,7 +204,7 @@ function laptop(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, screen
 
 function phone(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
   const g = new T.Group();
-  const body = new T.Mesh(squircleBox(T, mv, 1.1, 2.1, 0.22, 0.09, 4, 10), plastic(T, WHITE, grain));
+  const body = new T.Mesh(squircleBox(T, mv, 1.1, 2.1, 0.22, 0.09, 4, 3, VIEW), plastic(T, WHITE, grain));
   body.position.y = 1.05;
   const glass = new T.Mesh(new T.PlaneGeometry(0.9, 1.75), new T.MeshBasicMaterial({ color: PHONE }));
   glass.position.set(0, 1.05, 0.115);
@@ -248,6 +251,8 @@ class InfraDiagram extends HTMLElement {
 
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    // Sharpest filtering on the floor text, which is seen at a steep angle.
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
     renderer.domElement.setAttribute("role", "img");
     renderer.domElement.setAttribute("aria-label", DESCRIPTION);
     // The scene's own box, which takes the scene's shape; the legend goes under it.
@@ -267,7 +272,7 @@ class InfraDiagram extends HTMLElement {
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
     // Straight from the front and well above, so the grid's lines run
     // straight back and across.
-    const LOOK = new T.Vector3(0, 1.35, 0.9).normalize();
+    const LOOK = new T.Vector3(VIEW.x, VIEW.y, VIEW.z);
     scene.add(new T.HemisphereLight(0xffffff, 0x3a3d48, 1.3));
     const key = new T.DirectionalLight(0xffffff, 1.7);
     key.position.set(-4, 9, 6);
@@ -305,7 +310,7 @@ class InfraDiagram extends HTMLElement {
     gc.fillStyle = fade;
     gc.fillRect(0, 0, gw * PX, gd * PX);
     const gridTex = new T.CanvasTexture(gridCanvas);
-    gridTex.anisotropy = 8;
+    gridTex.anisotropy = maxAniso;
     const floor = new T.Mesh(new T.PlaneGeometry(gw, gd).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: gridTex, transparent: true, depthWrite: false }));
     floor.position.set(gx0 + gw / 2, 0, gz0 + gd / 2);
     scene.add(floor);
@@ -327,7 +332,7 @@ class InfraDiagram extends HTMLElement {
       ctx.fillText(text, 4, canvas.height / 2);
       const tex = new T.CanvasTexture(canvas);
       tex.colorSpace = T.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = maxAniso;
       // Drawn over everything: a tall thing in the cell in front, or an
       // arrow, would otherwise hide it.
       const mesh = new T.Mesh(
@@ -345,7 +350,7 @@ class InfraDiagram extends HTMLElement {
       const canvas = Object.assign(document.createElement("canvas"), { width: S, height: S });
       const tex = new T.CanvasTexture(canvas);
       tex.colorSpace = T.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = maxAniso;
       const img = new Image();
       img.onload = () => {
         const ctx = canvas.getContext("2d")!;
@@ -486,7 +491,7 @@ class InfraDiagram extends HTMLElement {
       const ctx = canvas.getContext("2d")!;
       const tex = new T.CanvasTexture(canvas);
       tex.colorSpace = T.SRGBColorSpace;
-      tex.anisotropy = 8;
+      tex.anisotropy = maxAniso;
       const img = new Image();
       img.onload = () => {
         ctx.beginPath();
@@ -741,7 +746,7 @@ class InfraDiagram extends HTMLElement {
       paint(ctx);
       const tex = new T.CanvasTexture(canvas);
       tex.colorSpace = T.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = maxAniso;
       const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5 }));
       m.position.z = 0.08;
       return m;
