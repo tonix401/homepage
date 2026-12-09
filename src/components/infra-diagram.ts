@@ -24,21 +24,24 @@ const GRID = [
 ];
 
 type Kind = "pc" | "laptop" | "phone" | "minipc" | "lock" | "container";
-/** `repo` is the thing's GitHub page (an app's repo, a machine's config), opened by clicking it. */
-const THINGS: Record<string, { name: string; kind: Kind; color?: string; repo?: string }> = {
+/**
+ * `repo` is the thing's GitHub page (an app's repo, a machine's config), opened by clicking it;
+ * `about`, a few words for the legend under the scene.
+ */
+const THINGS: Record<string, { name: string; kind: Kind; color?: string; repo?: string; about?: string }> = {
   nixbox: { name: "nixbox", kind: "pc", repo: "https://github.com/tonix401/nix-dots/tree/main/nixos/hosts/nixbox" },
   nixtop: { name: "nixtop", kind: "laptop", repo: "https://github.com/tonix401/nix-dots/tree/main/nixos/hosts/nixtop" },
   phone: { name: "phone", kind: "phone" },
   mre: { name: "mre", kind: "minipc" },
-  keycloak: { name: "Keycloak", kind: "lock", repo: "https://github.com/keycloak/keycloak" },
-  jellyfin: { name: "Jellyfin", kind: "container", color: "#aa5cc3", repo: "https://github.com/jellyfin/jellyfin" },
-  immich: { name: "Immich", kind: "container", color: "#e8625a", repo: "https://github.com/immich-app/immich" },
-  snapotter: { name: "SnapOtter", kind: "container", color: "#e7a33e", repo: "https://github.com/snapotter-hq/SnapOtter" },
-  glance: { name: "Glance", kind: "container", color: "#7c8aa0", repo: "https://github.com/glanceapp/glance" },
-  cyberchef: { name: "CyberChef", kind: "container", color: "#4f9d69", repo: "https://github.com/gchq/CyberChef" },
-  spiderfoot: { name: "SpiderFoot", kind: "container", color: "#3a7bd5", repo: "https://github.com/smicallef/spiderfoot" },
-  pufferfish: { name: "pufferfish", kind: "container", color: "#f2c14e", repo: "https://github.com/tonix401/pufferfish" },
-  artex: { name: "ARTEX", kind: "container", color: "#b9b9c0", repo: "https://github.com/yukiteruamano/artex" },
+  keycloak: { name: "Keycloak", kind: "lock", repo: "https://github.com/keycloak/keycloak", about: "One login for the apps" },
+  jellyfin: { name: "Jellyfin", kind: "container", color: "#aa5cc3", repo: "https://github.com/jellyfin/jellyfin", about: "Music, podcasts and films" },
+  immich: { name: "Immich", kind: "container", color: "#e8625a", repo: "https://github.com/immich-app/immich", about: "Photo backup from the phone" },
+  snapotter: { name: "SnapOtter", kind: "container", color: "#e7a33e", repo: "https://github.com/snapotter-hq/SnapOtter", about: "Tools for PDFs, images and video" },
+  glance: { name: "Glance", kind: "container", color: "#7c8aa0", repo: "https://github.com/glanceapp/glance", about: "A dashboard of feeds and services" },
+  cyberchef: { name: "CyberChef", kind: "container", color: "#4f9d69", repo: "https://github.com/gchq/CyberChef", about: "Encode, decode and analyse data" },
+  spiderfoot: { name: "SpiderFoot", kind: "container", color: "#3a7bd5", repo: "https://github.com/smicallef/spiderfoot", about: "OSINT scans" },
+  pufferfish: { name: "pufferfish", kind: "container", color: "#f2c14e", repo: "https://github.com/tonix401/pufferfish", about: "Knowledge base for my agents" },
+  artex: { name: "ARTEX", kind: "container", color: "#b9b9c0", repo: "https://github.com/yukiteruamano/artex", about: "Offensive-security agents" },
 };
 
 /**
@@ -103,7 +106,14 @@ const DESCRIPTION =
 
 const STYLE = `
 infra-diagram { display: block; position: relative; container-type: inline-size; user-select: none; }
+infra-diagram .stage { position: relative; }
 infra-diagram canvas { display: block; width: 100%; height: 100%; }
+infra-diagram .legend { list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem 1.5rem; }
+infra-diagram .legend li { display: flex; align-items: center; gap: 0.8rem; margin: 0; }
+infra-diagram .legend img { width: 72px; height: 54px; flex: none; }
+infra-diagram .legend img:not([src]) { visibility: hidden; }
+infra-diagram .legend b { display: block; font-family: "JetBrains Mono", monospace; }
+infra-diagram .legend span { display: block; opacity: 0.7; font-size: 0.9em; line-height: 1.35; }
 infra-diagram .playback { position: absolute; right: 6px; bottom: 6px; padding: 8px; border: 0; border-radius: 50%; background: transparent; color: var(--theme-on-surface, #e3e1e9); opacity: 0.55; cursor: pointer; line-height: 0; transition: background 0.15s, opacity 0.15s; }
 infra-diagram .playback:hover, infra-diagram .playback:focus-visible { opacity: 1; background: rgb(255 255 255 / 0.12); }
 infra-diagram .playback .codicon { font-size: 30px; }
@@ -240,7 +250,10 @@ class InfraDiagram extends HTMLElement {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.domElement.setAttribute("role", "img");
     renderer.domElement.setAttribute("aria-label", DESCRIPTION);
-    this.appendChild(renderer.domElement);
+    // The scene's own box, which takes the scene's shape; the legend goes under it.
+    const stage = this.appendChild(document.createElement("div"));
+    stage.className = "stage";
+    stage.appendChild(renderer.domElement);
     // The same links as the clicks, for the keyboard and screen readers.
     const links = document.createElement("ul");
     links.className = "links";
@@ -464,6 +477,7 @@ class InfraDiagram extends HTMLElement {
     }
 
     // A logo on a small rounded tile, facing +z; drawn once its image loads.
+    const logoLoads: Promise<void>[] = [];
     function logo(id: string, color: string, size: number) {
       const spec = LOGOS[id];
       if (!spec) return undefined;
@@ -496,6 +510,10 @@ class InfraDiagram extends HTMLElement {
         } else ctx.drawImage(img, 0, 0, S, S);
         tex.needsUpdate = true;
       };
+      logoLoads.push(new Promise((done) => {
+        img.addEventListener("load", () => done());
+        img.addEventListener("error", () => done());
+      }));
       img.src = spec.src;
       return new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: tex, transparent: true }));
     }
@@ -566,6 +584,64 @@ class InfraDiagram extends HTMLElement {
       }
       nodes.set(id, node);
     }
+
+    // ---- Legend ----
+    // Under the scene, each container again with a line on what it does.
+    // Its picture is the container's own model, drawn once into an image by
+    // a short-lived renderer after the logos have loaded.
+    const legend = document.createElement("ul");
+    legend.className = "legend";
+    legend.setAttribute("aria-label", "What runs on mre");
+    const pictures = new Map<string, HTMLImageElement>();
+    for (const [id, { name, about }] of Object.entries(THINGS)) {
+      if (!about || !nodes.has(id)) continue;
+      const li = legend.appendChild(document.createElement("li"));
+      const img = li.appendChild(Object.assign(document.createElement("img"), { alt: "" }));
+      pictures.set(id, img);
+      const text = li.appendChild(document.createElement("div"));
+      text.appendChild(Object.assign(document.createElement("b"), { textContent: name }));
+      text.appendChild(Object.assign(document.createElement("span"), { textContent: about }));
+    }
+    this.appendChild(legend);
+    let gone = false;
+    void Promise.all(logoLoads).then(() => {
+      if (gone) return;
+      const PW = 144, PH = 108; // css pixels
+      const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+      r.setPixelRatio(2);
+      r.setSize(PW, PH, false);
+      const s = new T.Scene();
+      s.add(new T.HemisphereLight(0xffffff, 0x3a3d48, 1.3), key.clone());
+      // A little from the right, so the side shows as well as the roof.
+      const from = new T.Vector3(0.45, 1, 1.1).normalize();
+      const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+      for (const [id, img] of pictures) {
+        const model = nodes.get(id)!.body.clone();
+        model.position.set(0, 0, 0);
+        s.add(model);
+        // Fit the model's box, seen from the camera, into the picture.
+        const box = new T.Box3().setFromObject(model);
+        cam.position.copy(box.getCenter(new T.Vector3())).addScaledVector(from, 30);
+        cam.lookAt(box.getCenter(new T.Vector3()));
+        cam.updateMatrixWorld();
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+          const p = new T.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse);
+          x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+        }
+        const halfH = Math.max((y1 - y0) / 2, (x1 - x0) / 2 / (PW / PH)) * 1.08, halfW = (halfH * PW) / PH;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        Object.assign(cam, { left: cx - halfW, right: cx + halfW, top: cy + halfH, bottom: cy - halfH });
+        cam.updateProjectionMatrix();
+        r.render(s, cam);
+        img.src = r.domElement.toDataURL();
+        s.remove(model);
+      }
+      // The models share their geometry and materials with the scene, so
+      // only the renderer itself goes.
+      r.dispose();
+      r.forceContextLoss();
+    });
 
     // ---- Arrows ----
     // From one thing to the next at waist height, stopping short of both.
@@ -871,13 +947,13 @@ class InfraDiagram extends HTMLElement {
     for (const [x, z] of outline) take(new T.Vector3(x, 0, z));
     const target = right.clone().multiplyScalar((minX + maxX) / 2).add(up.clone().multiplyScalar((minY + maxY) / 2));
     const halfW = (maxX - minX) / 2 + 0.5, halfH = (maxY - minY) / 2 + 0.8;
-    this.style.aspectRatio = `${(halfW / halfH).toFixed(3)}`;
+    stage.style.aspectRatio = `${(halfW / halfH).toFixed(3)}`;
     camera.position.copy(target).addScaledVector(LOOK, 120);
     camera.lookAt(target);
 
     let paused = false;
     const resize = () => {
-      const { clientWidth: w, clientHeight: h } = this;
+      const { clientWidth: w, clientHeight: h } = stage;
       if (!w || !h) return;
       renderer.setSize(w, h, false);
       const half = Math.max(halfH, halfW / (w / h));
@@ -890,7 +966,7 @@ class InfraDiagram extends HTMLElement {
       if (paused) renderer.render(scene, camera);
     };
     const sizeObserver = new ResizeObserver(resize);
-    sizeObserver.observe(this);
+    sizeObserver.observe(stage);
     resize();
 
     // ---- Hover ----
@@ -907,7 +983,7 @@ class InfraDiagram extends HTMLElement {
       renderer.domElement.style.cursor = found && THINGS[found.id].repo ? "pointer" : "";
     };
     const move = (e: PointerEvent) => {
-      const r = this.getBoundingClientRect();
+      const r = stage.getBoundingClientRect();
       pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pointer, camera);
       const hit = ray.intersectObjects(bodies, true)[0];
@@ -1021,7 +1097,7 @@ class InfraDiagram extends HTMLElement {
     playback.addEventListener("click", toggle);
     showPlayback();
     // Under reduced motion nothing plays, so there is nothing to pause.
-    if (!still) this.appendChild(playback);
+    if (!still) stage.appendChild(playback);
 
     this.stop = () => {
       cancelAnimationFrame(raf);
@@ -1051,6 +1127,9 @@ class InfraDiagram extends HTMLElement {
       });
       renderer.dispose();
       renderer.domElement.remove();
+      stage.remove();
+      legend.remove();
+      gone = true;
     };
   }
 }
