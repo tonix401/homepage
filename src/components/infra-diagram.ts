@@ -820,9 +820,13 @@ class InfraDiagram extends HTMLElement {
       minX = Math.min(minX, p.dot(right)); maxX = Math.max(maxX, p.dot(right));
       minY = Math.min(minY, p.dot(up)); maxY = Math.max(maxY, p.dot(up));
     };
-    for (const p of at.values())
-      for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
-        for (const y of [0, 3.2]) take(new T.Vector3(p.x + dx * 1.7, y, p.z + dz * 1.7));
+    // Each thing by the corners of its real box, so the short containers at
+    // the back don't leave room above them for something taller.
+    scene.updateMatrixWorld();
+    for (const n of nodes.values()) {
+      const { min, max } = new T.Box3().setFromObject(n.body);
+      for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) take(new T.Vector3(x, y, z));
+    }
     for (const [x, z] of outline) take(new T.Vector3(x, 0, z));
     const target = right.clone().multiplyScalar((minX + maxX) / 2).add(up.clone().multiplyScalar((minY + maxY) / 2));
     const halfW = (maxX - minX) / 2 + 0.5, halfH = (maxY - minY) / 2 + 0.8;
