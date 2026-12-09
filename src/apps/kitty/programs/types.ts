@@ -12,7 +12,8 @@
 import { type ComponentType, type ReactElement } from "react";
 import { type AppId } from "../../ids";
 import { type Desktop } from "../../../utils/desktop";
-import { type CommandInfo, type Line } from "../../../utils/shell";
+import { type Line } from "../../../utils/shell";
+import { type CommandInfo } from "../../../utils/shellCommands";
 
 /** What a printing program is handed. */
 export interface ShellContext {

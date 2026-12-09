@@ -19,24 +19,26 @@ import {
   USER,
   absolutePath,
   appFor,
+  firstEntry,
+  formatArg,
+  isFolder,
+  joinPath,
+  line,
+  resolvePath,
+} from "../../../utils/shell";
+import {
   cat,
   cd,
   date,
   file,
-  firstEntry,
-  formatArg,
-  git,
   help,
   history,
-  isFolder,
-  joinPath,
-  line,
   ls,
   man,
-  resolvePath,
   transfers,
   uname,
-} from "../../../utils/shell";
+} from "../../../utils/shellCommands";
+import { git } from "../../../utils/shellGit";
 import { BtopScreen } from "./btop";
 import { CurlOutput } from "./curl";
 import { curl, printed } from "./download";

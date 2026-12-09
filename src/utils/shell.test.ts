@@ -3,31 +3,32 @@ import { type FileNode, type TreeNode } from "../services/types";
 import {
   HOST,
   type Line,
-  cat,
-  cd,
   complete,
-  date,
-  file as fileCommand,
   formatArg,
-  formatModified,
-  formatSize,
-  git,
-  gitDistance,
   highlight,
   suggest,
-  help,
-  ls,
-  man,
   parseArg,
   promptPath,
   promptTime,
   quote,
   resolvePath,
   tokenize,
-  transfers,
   trimScrollback,
-  uname,
 } from "./shell";
+import {
+  cat,
+  cd,
+  date,
+  file as fileCommand,
+  formatModified,
+  formatSize,
+  help,
+  ls,
+  man,
+  transfers,
+  uname,
+} from "./shellCommands";
+import { git, gitDistance } from "./shellGit";
 
 function file(path: string, content = ""): FileNode {
   return { kind: "file", name: path.split("/").pop()!, path, type: "md", content };

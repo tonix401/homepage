@@ -19,7 +19,8 @@
 
 import { type TreeNode } from "../services/types";
 import { homePath, writeError } from "./fileManager";
-import { type Line, destination, joinPath, line } from "./shell";
+import { type Line, joinPath, line } from "./shell";
+import { destination } from "./shellCommands";
 
 const TRY_HELP = "curl: try 'curl --help' for more information";
 

@@ -721,13 +721,13 @@ the open folder, which plays the home directory (`~`, or `/home/tom`).
   each a `Program` (`programs/types.ts`). `help` and Tab completion read that
   list, so a command is added there and, for `man`, in `programs/manuals.ts`
   (a test fails for a command without a page). Each names its
-  `section` (`SECTIONS` in `shell.ts`: Files, Viewing, System, Shell), and
+  `section` (`SECTIONS` in `shellCommands.ts`: Files, Viewing, System, Shell), and
   `help` lists the sections in that order, sorted by name. A program either
   **prints** — `run` returns `Line`s, or an element that keeps drawing in the
   scrollback — or **takes the window over** with a `Screen` until it calls
-  `exit`, like a real terminal's alternate screen. The built-ins' output, the
-  tokenizer, path resolution and completion are pure and tested in
-  `src/utils/shell.ts`. A printing program that is still working — `curl` —
+  `exit`, like a real terminal's alternate screen. The tokenizer, path
+  resolution and completion are pure and tested in `src/utils/shell.ts`; the
+  built-ins' output in `shellCommands.ts`, and `git`'s in `shellGit.ts`. A printing program that is still working — `curl` —
   hands the shell a promise with `ShellContext.wait`: the prompt is unmounted
   until it settles, and Ctrl+C aborts `ShellContext.signal`, prints `^C` and
   leaves the status failed. Start such work in `run`, never in an effect, so
@@ -753,7 +753,7 @@ the open folder, which plays the home directory (`~`, or `/home/tom`).
   glyphs, from `public/fonts/kitty-prompt.woff2`, a subset of Tom's
   JetBrainsMono Nerd Font limited by `unicode-range`. The command to
   regenerate it and the list of glyphs are beside its `@font-face` in
-  `Kitty.css`; a new icon in `shell.ts` needs both, and a bump of the
+  `Kitty.css`; a new icon in `shellCommands.ts` needs both, and a bump of the
   font URL's `?v=`, or a page holding the old subset draws it as nothing. An image is eza's
   magenta picture (an SVG its own mark), a `.txt` its text icon. The OS glyph and the
   git, nix-shell and toolchain modules are cut. The arrows are CSS, as the Waybar's are — kitty
@@ -807,14 +807,14 @@ the open folder, which plays the home directory (`~`, or `/home/tom`).
 - **`mkdir`, `cp`, `mv` and `rm`** work on the visitor's additions through
   `makeFolder`, `copyEntry`, `moveEntry` and `removeEntry` in `fileStore.ts`,
   with coreutils' messages. A folder needs no `-r` for any of them. `cp` and
-  `mv` read their operands as coreutils does (`transfers` in `shell.ts`,
+  `mv` read their operands as coreutils does (`transfers` in `shellCommands.ts`,
   tested): the last is the destination, a folder there (or a trailing `/`)
   takes the source under its own name, several sources need a folder; each
   source is checked before anything happens. `mkdir` makes any missing
   folders above and takes no options (`-p` is an invalid option); `rm -f` quiets a missing operand; `rm .` is
   refused.
 - **`file`** names a file's kind by its extension alone (`fileKind` in
-  `shell.ts`), in libmagic's words where file 5.48 has one (`PNG image data`,
+  `shellCommands.ts`), in libmagic's words where file 5.48 has one (`PNG image data`,
   `JSON text data`, `HTML document, …`), `ASCII text` for other text, `data`
   for an extension it does not know, plus `directory` and `empty`. Names are
   lined up as `file` lines them up; `-b` drops them; a missing one is a row,
@@ -1397,7 +1397,7 @@ Note: `documentation/CONFIGURATION.md` does not exist in this fork; skip it.
 ### Supported file types (`.py`, `.rs`, `.vue`, etc.)
 - `src/services/types.ts` — `FileType` union type (`image` only for added files)
 - `src/utils/fileFilter.ts` — what a visitor may add, and as which type
-- `src/services/fileIcon.ts` and `src/utils/shell.ts` — the explorer's and `ls`'s icons
+- `src/services/fileIcon.ts` and `src/utils/shellCommands.ts` — the explorer's and `ls`'s icons
 - `src/services/FilesConverterService.ts` — `getFileType()` switch statement
 - `src/services/FilesConverterService.ts` — `fileTypeToShikiLang` map
 

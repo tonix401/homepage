@@ -7,7 +7,7 @@
  * for a command with no page, so adding one means writing its manual here.
  */
 
-import { type Manual } from "../../../utils/shell";
+import { type Manual } from "../../../utils/shellCommands";
 
 export const MANUALS: Readonly<Record<string, Manual>> = {
   help: {
