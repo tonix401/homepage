@@ -1,24 +1,8 @@
+
+## Homelab Architecture
+
 <infra-diagram></infra-diagram>
 
-## Jellyfin on a homelab
-
-![Ubuntu](badges/ubuntu.svg)
-![Tailscale](badges/tailscale.svg)
-![Docker](badges/docker.svg)
-![Jellyfin](badges/jellyfin.svg)
-
-
-<img src="/mini/songs.png" alt="Jellyfin Dashboard" class="md-image">
-
----
-
-A `Ubuntu server` mini pc running Jellyfin in a docker container:
-
-- Thousands of `songs` from youtube
-- Several `podcasts` downloaded using public rss feeds
-- A few `books` from public archives
-
-My phone and laptop connect to my homelab using `tailscale` tunneling
 
 <style>
   .learnmore {
@@ -38,8 +22,7 @@ My phone and laptop connect to my homelab using `tailscale` tunneling
     max-width: 680px
   }
   infra-diagram {
-    aspect-ratio: 4 / 3;
-    max-width: 960px;
+    max-width: 1100px;
     margin-bottom: 1.5rem;
   }
 </style>
