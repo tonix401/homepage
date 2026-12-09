@@ -225,8 +225,8 @@ diagram's `repo:` links. A 404 or 410, confirmed by a second try, fails it; a
 timeout, 403, 429 or 5xx only warns, since that is usually the site having a bad
 day. The Links workflow (`.github/workflows/links.yml`) runs it on every push and
 pull request and every Monday, because other sites break without a commit here.
-The deploy workflow runs the tests and then this check before it builds, so a
-failing test or a dead link stops the deploy.
+The deploy workflow runs lint, the tests and then this check before it builds,
+so a lint error, a failing test or a dead link stops the deploy.
 When a repo goes private or away, drop the link and keep the name rather than
 pointing at a fork that isn't the one meant.
 
