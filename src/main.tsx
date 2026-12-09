@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import "./components/tv-card";
 import "./components/infra-diagram";
+import "./components/lang-flag";
 import App from "./App.tsx";
 import { recordSessionStart } from "./utils/sessionStart";
 import { loadAddedFiles } from "./utils/fileStore";
