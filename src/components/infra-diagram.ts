@@ -88,6 +88,7 @@ const CELL = 5.5;
 const NAME = 0.6;
 const INDIGO = "#5b67d8";
 const WHITE = "#eef0f4";
+const PHONE = "#3b5bdb";
 
 const DESCRIPTION =
   "Homelab diagram. On the tailnet: nixbox (desktop), nixtop (laptop) and a phone, all talking to mre, a mini PC. " +
@@ -189,11 +190,11 @@ function phone(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
   const g = new T.Group();
   const body = new T.Mesh(squircleBox(T, mv, 1.1, 2.1, 0.22, 0.09, 4, 10), plastic(T, WHITE, grain));
   body.position.y = 1.05;
-  const glass = new T.Mesh(new T.PlaneGeometry(0.9, 1.75), new T.MeshBasicMaterial({ color: "#3b5bdb" }));
+  const glass = new T.Mesh(new T.PlaneGeometry(0.9, 1.75), new T.MeshBasicMaterial({ color: PHONE }));
   glass.position.set(0, 1.05, 0.115);
   g.add(body, glass);
   g.rotation.x = -0.12;
-  return g;
+  return { group: g, glass: glass.material };
 }
 
 class InfraDiagram extends HTMLElement {
@@ -414,13 +415,14 @@ class InfraDiagram extends HTMLElement {
     // ---- Screens ----
     // The NixOS snowflake turning slowly; while T3 has the machine working,
     // a terminal that fills as the keyboard types.
-    interface Screen { ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; lines: number[]; spin: number; busy: number }
+    interface Screen { ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; lines: number[]; spin: number; busy: number; off: boolean; boot: number }
     const SCW = 128, SCH = 98, RES = 2;
+    const BOOT = 1.6; // seconds of loading bar when a machine starts
     function makeScreen(): Screen {
       const canvas = Object.assign(document.createElement("canvas"), { width: SCW * RES, height: SCH * RES });
       const tex = new T.CanvasTexture(canvas);
       tex.colorSpace = T.SRGBColorSpace;
-      const s = { ctx: canvas.getContext("2d")!, tex, lines: [0.5, 0.8, 0.3, 0], spin: Math.random() * 6, busy: 0 };
+      const s = { ctx: canvas.getContext("2d")!, tex, lines: [0.5, 0.8, 0.3, 0], spin: Math.random() * 6, busy: 0, off: false, boot: -BOOT };
       paint(s);
       return s;
     }
@@ -440,9 +442,18 @@ class InfraDiagram extends HTMLElement {
     function paint(s: Screen) {
       const { ctx } = s;
       ctx.setTransform(RES, 0, 0, RES, 0, 0);
-      ctx.fillStyle = "#16203f";
+      ctx.fillStyle = s.off ? "#050608" : "#16203f";
       ctx.fillRect(0, 0, SCW, SCH);
-      if (s.busy > clock) {
+      const booting = (clock - s.boot) / BOOT;
+      if (s.off) {
+        // Black.
+      } else if (booting < 1) {
+        // Starting up: a loading bar filling.
+        ctx.strokeStyle = ctx.fillStyle = "#e8ecff";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(24, SCH / 2 - 6, SCW - 48, 12);
+        ctx.fillRect(27, SCH / 2 - 3, (SCW - 54) * booting, 6);
+      } else if (s.busy > clock) {
         ctx.fillStyle = "#e8ecff";
         s.lines.forEach((w, i) => ctx.fillRect(18, 20 + i * 11, w * 84, 5));
       } else snowflake(ctx, SCW / 2, SCH / 2, 30, s.spin);
@@ -483,7 +494,7 @@ class InfraDiagram extends HTMLElement {
     }
 
     // ---- Things ----
-    interface Node { id: string; body: THREE.Group; name: THREE.MeshBasicMaterial; nameW: number; lift: number; bob: number; keyboard?: ReturnType<typeof buildKeyboard>; screen?: Screen; typing: number; led?: THREE.MeshBasicMaterial }
+    interface Node { id: string; body: THREE.Group; name: THREE.MeshBasicMaterial; nameW: number; lift: number; bob: number; keyboard?: ReturnType<typeof buildKeyboard>; screen?: Screen; typing: number; led?: THREE.MeshBasicMaterial; glass?: THREE.MeshBasicMaterial }
     const nodes = new Map<string, Node>();
     for (const [id, pos] of at) {
       const thing = THINGS[id];
@@ -523,7 +534,9 @@ class InfraDiagram extends HTMLElement {
         node.keyboard = l.keyboard;
         node.screen = screen;
       } else if (thing.kind === "phone") {
-        body.add(phone(T, mergeVertices, grain));
+        const p = phone(T, mergeVertices, grain);
+        body.add(p.group);
+        node.glass = p.glass;
       } else if (thing.kind === "minipc") {
         const m = miniPc(T, mergeVertices, grain);
         body.add(m.group);
@@ -609,66 +622,199 @@ class InfraDiagram extends HTMLElement {
     }
 
     // ---- Packets ----
-    const glowCanvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
-    const gctx = glowCanvas.getContext("2d")!;
-    const grad = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, "rgba(255,255,255,1)");
-    grad.addColorStop(0.25, "rgba(255,255,255,0.6)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
-    gctx.fillStyle = grad;
-    gctx.fillRect(0, 0, 64, 64);
-    const glowTex = new T.CanvasTexture(glowCanvas);
-    interface Packet { sprite: THREE.Sprite; curve: THREE.Curve<THREE.Vector3>; back: boolean; start: number; dur: number; done: () => void }
+    // A packet is a little model of what it carries: a photo, a film reel, a
+    // prompt. It rides along the arrows one thing at a time, in the scene
+    // like everything else, so a thing in front of it hides it.
+    type Icon = "api" | "image" | "movie" | "text" | "ack";
+    const shell = plastic(T, WHITE, grain);
+    // A squircle (|x/a|^4 + |y/b|^4 = 1) outline, for plaques and bubbles.
+    function squircle(a: number, b: number) {
+      const pts: THREE.Vector2[] = [];
+      for (let k = 0; k < 64; k++) {
+        const t = (k / 64) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+        pts.push(new T.Vector2(a * Math.sign(c) * Math.abs(c) ** 0.5, b * Math.sign(s) * Math.abs(s) ** 0.5));
+      }
+      return pts;
+    }
+    const SLAB = { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 };
+    const plaqueGeo = new T.ExtrudeGeometry(new T.Shape(squircle(0.45, 0.45)), SLAB).translate(0, 0, -0.04);
+    // A speech bubble: a wide squircle with a tail at its bottom left.
+    const bubbleGeo = new T.ExtrudeGeometry([
+      new T.Shape(squircle(0.5, 0.36)),
+      new T.Shape([new T.Vector2(-0.34, -0.2), new T.Vector2(-0.08, -0.25), new T.Vector2(-0.4, -0.52)]),
+    ], SLAB).translate(0, 0, -0.04);
+    // A picture painted on a plaque's front, drawn on a 64-unit square.
+    function face(size: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 128, height: 128 });
+      const ctx = canvas.getContext("2d")!;
+      ctx.scale(2, 2);
+      paint(ctx);
+      const tex = new T.CanvasTexture(canvas);
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.anisotropy = 4;
+      const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5 }));
+      m.position.z = 0.08;
+      return m;
+    }
+    const INK = "#2a2d36";
+    function bar(x0: number, y0: number, x1: number, y1: number) {
+      const a = new T.Vector2((x0 - 32) / 40, -(y0 - 32) / 40), b = new T.Vector2((x1 - 32) / 40, -(y1 - 32) / 40);
+      const m = new T.Mesh(new T.BoxGeometry(a.distanceTo(b) + 0.15, 0.15, 0.16), shell);
+      m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
+      m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x);
+      return m;
+    }
+    function model(icon: Icon) {
+      const g = new T.Group();
+      if (icon === "ack") {
+        g.add(bar(16, 34, 26, 44), bar(26, 44, 48, 20));
+        return g;
+      }
+      g.add(new T.Mesh(icon === "text" ? bubbleGeo : plaqueGeo, shell));
+      g.add(face(icon === "text" ? 0.8 : 0.74, (c) => {
+        c.fillStyle = c.strokeStyle = INK;
+        if (icon === "api") {
+          c.font = '700 34px "JetBrains Mono", monospace';
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText("{}", 32, 34);
+        } else if (icon === "image") {
+          c.beginPath(); c.roundRect(6, 10, 52, 44, 6); c.clip();
+          c.fillStyle = PHONE; c.fillRect(6, 10, 52, 44);
+          c.fillStyle = "#fff";
+          c.beginPath(); c.moveTo(6, 54); c.lineTo(24, 30); c.lineTo(35, 42); c.lineTo(43, 34); c.lineTo(58, 54); c.fill();
+          c.beginPath(); c.arc(44, 22, 5, 0, Math.PI * 2); c.fill();
+        } else if (icon === "movie") {
+          // A strip of film with a play button on it.
+          c.beginPath(); c.roundRect(6, 10, 52, 44, 6); c.fill();
+          c.fillStyle = "#fff";
+          for (let x = 11; x < 56; x += 9) { c.fillRect(x, 14, 4, 4); c.fillRect(x, 46, 4, 4); }
+          c.beginPath(); c.moveTo(26, 23); c.lineTo(41, 32); c.lineTo(26, 41); c.fill();
+        } else {
+          for (const x of [20, 32, 44]) { c.beginPath(); c.arc(x, 32, 4.5, 0, Math.PI * 2); c.fill(); }
+        }
+      }));
+      return g;
+    }
+    const models = new Map<Icon, THREE.Group>();
+    const payload = (icon: Icon) => {
+      if (!models.has(icon)) models.set(icon, model(icon));
+      const obj = models.get(icon)!.clone();
+      obj.scale.setScalar(1.4);
+      return obj;
+    };
+    // Packets ride just above the arrow, tipped towards the camera.
+    const RIDE = 0.5, TIP = -Math.atan2(LOOK.y, LOOK.z) * 0.6;
+    interface Packet { obj: THREE.Object3D; curve: THREE.Curve<THREE.Vector3>; back: boolean; start: number; dur: number; done: () => void }
     const packets: Packet[] = [];
-    function send(from: string, to: string, dur: number, color: string, done: () => void = () => {}) {
+    // One hop, along the arrow between two neighbours, either way round.
+    function hop(from: string, to: string, icon: Icon, done: () => void) {
       const back = !curves.has(`${from}>${to}`);
-      const curve = curves.get(back ? `${to}>${from}` : `${from}>${to}`);
-      if (!curve) return;
-      const sprite = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
-      sprite.scale.setScalar(1);
-      scene.add(sprite);
-      packets.push({ sprite, curve, back, start: clock, dur, done });
+      const curve = curves.get(back ? `${to}>${from}` : `${from}>${to}`)!;
+      const obj = payload(icon);
+      obj.rotation.x = TIP;
+      curve.getPoint(back ? 1 : 0, obj.position).y += RIDE;
+      scene.add(obj);
+      packets.push({ obj, curve, back, start: clock, dur: Math.max(0.45, curve.getLength() / 7), done });
     }
 
     const queue: { at: number; fn: () => void }[] = [];
     const after = (s: number, fn: () => void) => queue.push({ at: clock + s, fn });
     const pick = <X,>(xs: X[]) => xs[Math.floor(Math.random() * xs.length)];
-    const bob = (id: string) => (nodes.get(id)!.bob = 1);
-    const blink = () => {
-      const led = nodes.get("mre")!.led!;
-      led.color.set(C.primary);
-      after(0.3, () => led.color.set("#3b82f6"));
+    // Every thing a packet reaches gives a little hop; mre's light blinks too.
+    function arrive(id: string) {
+      nodes.get(id)!.bob = 1;
+      const led = nodes.get(id)!.led;
+      if (led) {
+        led.color.set(C.primary);
+        after(0.25, () => led.color.set("#3b82f6"));
+      }
+    }
+    // A packet along a path of things, hop by hop.
+    function route(path: string[], icon: Icon, done: () => void = () => {}) {
+      const go = (i: number) => hop(path[i], path[i + 1], icon, () => {
+        arrive(path[i + 1]);
+        if (i + 2 < path.length) go(i + 1);
+        else done();
+      });
+      go(0);
+    }
+    // Several packets in a row along the same path; `done` after the last.
+    function stream(path: string[], icon: Icon, count: number, done: () => void = () => {}) {
+      for (let k = 0; k < count; k++) after(k * 0.3, () => route(path, icon, k === count - 1 ? done : undefined));
+    }
+    const type = (id: string, s: number) => {
+      const n = nodes.get(id)!;
+      n.typing = clock + s;
+      n.screen!.busy = Math.max(n.screen!.busy, clock + s + 0.4);
     };
+    function flash() {
+      const glass = nodes.get("phone")!.glass!;
+      glass.color.set("#ffffff");
+      after(0.15, () => glass.color.set(PHONE));
+    }
 
-    // Someone on the tailnet opens an app: to mre, and for an app behind the
-    // login, past Keycloak's lock.
-    function webRound() {
-      const from = pick(["nixbox", "nixtop", "phone"]);
-      const app = pick(["jellyfin", "immich", "snapotter", "glance", "pufferfish", "artex"]);
-      send(from, "mre", 1, C.primary, () => {
-        blink();
-        if (app === "pufferfish" || app === "artex") send("mre", app, 1, C.primary, () => bob(app));
-        else send("mre", "keycloak", 0.6, C.primary, () => {
-          bob("keycloak");
-          send("keycloak", app, 0.8, C.primary, () => bob(app));
+    // ---- Scenes ----
+    // Small stories from the homelab, one at a time. Each calls `done` when
+    // its last packet lands.
+    const via = (from: string, app: string) => [from, "mre", "keycloak", app];
+    const nixbox = nodes.get("nixbox")!.screen!;
+    const SCENES: ((done: () => void) => void)[] = [
+      // nixbox is off; the phone texts mre (the WhatsApp gateway), mre wakes
+      // nixbox through its API, and nixbox boots.
+      (done) => {
+        nixbox.off = true;
+        after(1.2, () => {
+          flash();
+          after(0.4, () => route(["phone", "mre"], "text", () => route(["mre", "nixbox"], "api", () => {
+            nixbox.off = false;
+            nixbox.boot = clock;
+            after(BOOT + 0.4, done);
+          })));
         });
-      });
-      after(1.2 + Math.random() * 1.3, webRound);
+      },
+      // The phone backs its photos up to Immich.
+      (done) => {
+        flash();
+        after(0.5, () => stream(via("phone", "immich"), "image", 3, () =>
+          route(via("phone", "immich").reverse(), "ack", done)));
+      },
+      // nixbox puts on a film: Jellyfin streams it back.
+      (done) => {
+        type("nixbox", 0.6);
+        after(0.7, () => route(via("nixbox", "jellyfin"), "api", () =>
+          stream(via("nixbox", "jellyfin").reverse(), "movie", 4, done)));
+      },
+      // nixtop asks Glance for its dashboard.
+      (done) => {
+        type("nixtop", 0.5);
+        after(0.6, () => route(via("nixtop", "glance"), "api", () =>
+          route(via("nixtop", "glance").reverse(), "api", done)));
+      },
+      // A photo from the phone goes through SnapOtter and comes back edited.
+      (done) => {
+        flash();
+        after(0.5, () => route(via("phone", "snapotter"), "image", () =>
+          route(via("phone", "snapotter").reverse(), "image", done)));
+      },
+      // An agent on mre prompts nixbox; nixbox works on it and saves a note
+      // to pufferfish.
+      (done) => {
+        route(["mre", "nixbox"], "text", () => {
+          type("nixbox", 2);
+          after(2.2, () => route(["nixbox", "mre", "pufferfish"], "api", () =>
+            route(["pufferfish", "mre", "nixbox"], "ack", done)));
+        });
+      },
+    ];
+    // The wake-up first, then the rest at random, never one twice running.
+    let lastScene = -1;
+    function play(i = Math.floor(Math.random() * (SCENES.length - 1))) {
+      if (lastScene >= 0 && i >= lastScene) i++;
+      lastScene = i;
+      SCENES[i](() => after(1.2, play));
     }
-    // mre hands a coding task to a machine through T3, and it types away.
-    function t3Round() {
-      const to = pick(["nixbox", "nixtop"]);
-      send("mre", to, 1.2, "#ffd27a", () => {
-        const n = nodes.get(to)!;
-        n.typing = clock + 1.8;
-        n.screen!.busy = clock + 2.6;
-      });
-      after(3 + Math.random() * 2, t3Round);
-    }
-    if (!still) {
-      after(0.3, webRound);
-      after(1.5, t3Round);
-    }
+    if (!still) after(0.5, () => play(0));
 
     // ---- Framing ----
     // The frame is the extent of every cell in use (and the plates), measured
@@ -756,14 +902,15 @@ class InfraDiagram extends HTMLElement {
           const p = packets[i];
           const t = (clock - p.start) / p.dur;
           if (t >= 1) {
-            scene.remove(p.sprite);
-            p.sprite.material.dispose();
+            scene.remove(p.obj);
             packets.splice(i, 1);
             p.done();
             continue;
           }
           const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-          p.curve.getPoint(p.back ? 1 - e : e, p.sprite.position);
+          p.curve.getPoint(p.back ? 1 - e : e, p.obj.position).y += RIDE + Math.sin(t * Math.PI) * 0.25;
+          // A slow turn, so it reads as a thing and not a picture.
+          p.obj.rotation.y = Math.sin(clock * 3 + p.start) * 0.45;
         }
       }
 
@@ -817,7 +964,14 @@ class InfraDiagram extends HTMLElement {
         mat?.dispose();
       });
       grain.dispose();
-      glowTex.dispose();
+      // The packet models not in the scene right now.
+      for (const m of models.values()) m.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        mesh.geometry?.dispose();
+        const mat = mesh.material as (THREE.Material & { map?: THREE.Texture }) | undefined;
+        mat?.map?.dispose();
+        mat?.dispose();
+      });
       renderer.dispose();
       renderer.domElement.remove();
     };
