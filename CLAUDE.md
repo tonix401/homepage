@@ -47,7 +47,7 @@ This is a React + Vite app that renders a read-only VSCode-like file viewer in t
 
 ### Data pipeline
 
-Files placed in `src/open_folder/` are read **at build/dev-server time** by a custom Vite plugin (`src/services/FilesConverterService.ts`) and exposed as the virtual module `virtual:open-folder-files`. The module exports a `TreeNode[]` — a recursive tree of `FileNode` (leaf with content) and `FolderNode` (directory with children). Subdirectories are supported and rendered as collapsible folders.
+Files placed in `open_folder/` (`folderPath` in `vscode_website.config.ts`; the plugin's default is `src/open_folder/`) are read **at build/dev-server time** by a custom Vite plugin (`src/services/FilesConverterService.ts`) and exposed as the virtual module `virtual:open-folder-files`. The module exports a `TreeNode[]` — a recursive tree of `FileNode` (leaf with content) and `FolderNode` (directory with children). Subdirectories are supported and rendered as collapsible folders.
 
 The virtual module type is declared in `src/vite-env.d.ts`. The canonical types live in `src/services/types.ts`.
 
