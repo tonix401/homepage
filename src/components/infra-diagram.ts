@@ -1,146 +1,200 @@
 import type * as THREE from "three";
-import layersIcon from "@vscode/codicons/src/icons/layers.svg";
-import desktopIcon from "@vscode/codicons/src/icons/vm.svg";
-import hubotIcon from "@vscode/codicons/src/icons/hubot.svg";
-import serverIcon from "@vscode/codicons/src/icons/server.svg";
+import type { mergeVertices as MergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildKeyboard, buildTv, plastic, plasticGrain, squircleBox, TV } from "./tv-model";
 
 /**
- * `<infra-diagram></infra-diagram>`: the homelab as an isometric 3D scene, for
- * the Homelab page. Three see-through floors stacked one above the other:
- * the machines on the tailnet (and the ESP32 that wakes the desktop), the
- * agents and the model routers they call, and the Docker services Caddy serves
- * at `*.tomweise.dev`. Packets run along the links; the desktop is woken,
- * boots and gets typed on, on a loop. Icon buttons fly the camera to one floor
- * and fade the others.
+ * `<infra-diagram></infra-diagram>`: the homelab as a little 3D scene on a
+ * grid, for the Homelab page. The machines stand on the tailnet's plate and
+ * talk to mre; out of mre come its Docker services on Docker's plate, the
+ * ones behind Keycloak's login fanning out from its padlock. Packets run along the
+ * arrows. It has no background of its own, so it sits right on the page.
  *
- * Built like `<tv-card>`: three is imported on first use, it draws only while
- * on screen, and under `prefers-reduced-motion` it holds still. The facts are
- * in the tables below, so keeping it current means editing those.
+ * Every thing takes exactly one cell of `GRID`; moving it means moving its
+ * name there. Built like `<tv-card>`: three is imported on first use, it
+ * draws only while on screen, and under `prefers-reduced-motion` it holds
+ * still.
  */
 
-type FloorId = "devices" | "agents" | "services";
-type View = FloorId | "all";
-type Kind = "tv" | "phone" | "board" | "gateway" | "router" | "cloud" | "container";
-
-const FLOORS: { id: FloorId; name: string; y: number }[] = [
-  { id: "devices", name: "tailnet", y: 0 },
-  { id: "agents", name: "agents", y: -10 },
-  { id: "services", name: "mre · docker", y: -20 },
+/** One word per cell, back row first; "." is an empty cell. */
+const GRID = [
+  ".           jellyfin  .         immich     .",
+  "glance      .         keycloak  .          snapotter",
+  "pufferfish  .         mre       .          artex",
+  ".           nixbox    nixtop    phone      .",
 ];
 
-interface NodeSpec {
-  id: string;
-  floor: FloorId;
-  kind: Kind;
-  x: number;
-  z: number;
-  name?: string;
-  sub?: string;
-  color?: string;
-  scale?: number;
-  keyboard?: boolean;
-}
+type Kind = "pc" | "laptop" | "phone" | "minipc" | "lock" | "container";
+/** `repo` is the thing's GitHub page (an app's repo, a machine's config), opened by clicking it. */
+const THINGS: Record<string, { name: string; kind: Kind; color?: string; repo?: string }> = {
+  nixbox: { name: "nixbox", kind: "pc", repo: "https://github.com/tonix401/nix-dots/tree/main/nixos/hosts/nixbox" },
+  nixtop: { name: "nixtop", kind: "laptop", repo: "https://github.com/tonix401/nix-dots/tree/main/nixos/hosts/nixtop" },
+  phone: { name: "phone", kind: "phone" },
+  mre: { name: "mre", kind: "minipc" },
+  keycloak: { name: "Keycloak", kind: "lock", repo: "https://github.com/keycloak/keycloak" },
+  jellyfin: { name: "Jellyfin", kind: "container", color: "#aa5cc3", repo: "https://github.com/jellyfin/jellyfin" },
+  immich: { name: "Immich", kind: "container", color: "#e8625a", repo: "https://github.com/immich-app/immich" },
+  snapotter: { name: "SnapOtter", kind: "container", color: "#e7a33e", repo: "https://github.com/snapotter-hq/SnapOtter" },
+  glance: { name: "Glance", kind: "container", color: "#7c8aa0", repo: "https://github.com/glanceapp/glance" },
+  pufferfish: { name: "pufferfish", kind: "container", color: "#f2c14e", repo: "https://github.com/tonix401/pufferfish" },
+  artex: { name: "ARTEX", kind: "container", color: "#b9b9c0", repo: "https://github.com/yukiteruamano/artex" },
+};
 
-const CONTAINERS: [string, string, string][] = [
-  ["Jellyfin", "media", "#aa5cc3"],
-  ["Immich", "photos", "#e8625a"],
-  ["SnapOtter", "image editing", "#e7a33e"],
-  ["CyberChef", "data tools", "#9bb7d4"],
-  ["CouchDB", "LiveSync", "#d8443c"],
-  ["Keycloak", "SSO", "#4aa3df"],
-  ["SpiderFoot", "OSINT", "#3fa7a0"],
-  ["ARTEX", "pentest agents", "#b9b9c0"],
-  ["whoami", "login test", "#5bb08f"],
-  ["Glance", "dashboard", "#7c8aa0"],
-  ["pufferfish", "agent MCP", "#f2c14e"],
+/**
+ * Logos, from public/infra: on a container's roof, on the padlock's face.
+ * The Simple Icons ones are one-colour paths, drawn white on the app's
+ * colour; the others are the apps' own icons and keep their colours.
+ */
+const LOGOS: Record<string, { src: string; mono: boolean }> = {
+  jellyfin: { src: "infra/jellyfin.svg", mono: true },
+  immich: { src: "infra/immich.svg", mono: true },
+  keycloak: { src: "infra/keycloak.svg", mono: true },
+  glance: { src: "infra/glance.svg", mono: false },
+  snapotter: { src: "infra/snapotter.ico", mono: false },
+  artex: { src: "infra/artex.ico", mono: false },
+};
+
+/**
+ * The zones under the grid, one letter per cell: d is Docker, t the tailnet.
+ * Each zone is one plate the shape of its cells, with its logo printed on the
+ * floor in its top-left cell.
+ */
+const ZONES = [
+  "d d d d d",
+  "d d d d d",
+  "d t t t d",
+  ". t t t .",
+];
+const ZONE: Record<string, { logo: string; color: string; fill: number }> = {
+  d: { logo: "infra/docker.svg", color: "#2496ed", fill: 0.14 },
+  t: { logo: "infra/tailscale.svg", color: "", fill: 0.06 },
+};
+
+const LINKS: [string, string][] = [
+  ["nixbox", "mre"],
+  ["nixtop", "mre"],
+  ["phone", "mre"],
+  ["mre", "keycloak"],
+  ["mre", "pufferfish"],
+  ["mre", "artex"],
+  ["keycloak", "jellyfin"],
+  ["keycloak", "immich"],
+  ["keycloak", "snapotter"],
+  ["keycloak", "glance"],
 ];
 
-const NODES: NodeSpec[] = [
-  { id: "nixbox", floor: "devices", kind: "tv", x: -8.5, z: -1.6, name: "nixbox", sub: "desktop", color: "#5b5e65", keyboard: true },
-  { id: "esp", floor: "devices", kind: "board", x: -3.6, z: 3, name: "pc-wake", sub: "ESP32 + optocoupler" },
-  { id: "mre", floor: "devices", kind: "tv", x: 1.5, z: -1.6, name: "mre", sub: "mini PC · Ubuntu", color: "#4f5b55", scale: 0.85 },
-  { id: "nixtop", floor: "devices", kind: "tv", x: 8, z: -2, name: "nixtop", sub: "laptop", color: "#666462", scale: 0.65, keyboard: true },
-  { id: "phone", floor: "devices", kind: "phone", x: 12, z: 2.6, name: "phone", sub: "Android" },
-
-  { id: "t3", floor: "agents", kind: "gateway", x: -5.5, z: -2.6, name: "T3 Code", sub: "coding agents" },
-  { id: "hermes", floor: "agents", kind: "gateway", x: -5.5, z: 3.6, name: "Hermes", sub: "WhatsApp agent", scale: 0.8 },
-  { id: "r1", floor: "agents", kind: "router", x: 2.5, z: -4 },
-  { id: "r2", floor: "agents", kind: "router", x: 2.5, z: 0, name: "model routers", sub: "privacy · fallback" },
-  { id: "r3", floor: "agents", kind: "router", x: 2.5, z: 4 },
-  { id: "models", floor: "agents", kind: "cloud", x: 10, z: 0, name: "model APIs", sub: "HTTPS" },
-
-  { id: "dns", floor: "services", kind: "cloud", x: -12, z: 0.5, name: "*.tomweise.dev", sub: "Cloudflare DNS" },
-  { id: "serve", floor: "services", kind: "gateway", x: -7.4, z: 0.5, name: "Tailscale Serve", sub: ":443 · tailnet only", scale: 0.6 },
-  { id: "caddy", floor: "services", kind: "gateway", x: -3.4, z: 0.5, name: "Caddy", sub: "wildcard TLS", scale: 0.85 },
-  ...CONTAINERS.map(([name, sub, color], i): NodeSpec => ({
-    id: name, floor: "services", kind: "container", name, sub, color,
-    x: 1.4 + (i % 4) * 3.6, z: -4.2 + Math.floor(i / 4) * 4.2,
-  })),
-];
-
-type LinkKind = "tailnet" | "wake" | "t3" | "agent" | "web" | "host";
-const LINKS: [string, string, LinkKind][] = [
-  ["mre", "esp", "wake"],
-  ["esp", "nixbox", "wake"],
-  ["phone", "mre", "tailnet"],
-  ["mre", "nixbox", "tailnet"],
-  ["mre", "nixtop", "tailnet"],
-  ["mre", "t3", "host"],
-  ["t3", "caddy", "host"],
-  ["t3", "nixbox", "t3"],
-  ["t3", "nixtop", "t3"],
-  ...["r1", "r2", "r3"].flatMap((r): [string, string, LinkKind][] => [["t3", r, "agent"], ["hermes", r, "agent"], [r, "models", "agent"]]),
-  ["dns", "serve", "web"],
-  ["serve", "caddy", "web"],
-  ...CONTAINERS.map(([name]): [string, string, LinkKind] => ["caddy", name, "web"]),
-];
-
-const CALLOUTS: { node: string; n: number; text: string }[] = [
-  { node: "esp", n: 1, text: "mre presses my PC's power button over Wi-Fi" },
-  { node: "t3", n: 2, text: "agents run on whichever machine is awake" },
-  { node: "caddy", n: 3, text: "every *.tomweise.dev name stays inside the tailnet" },
-];
-
-const VIEWS: { id: View; icon: string; label: string }[] = [
-  { id: "all", icon: layersIcon, label: "All layers" },
-  { id: "devices", icon: desktopIcon, label: "Machines and wake" },
-  { id: "agents", icon: hubotIcon, label: "Agents and routers" },
-  { id: "services", icon: serverIcon, label: "Services behind Caddy" },
-];
+/** A cell's side; the things are about 3 across, so the rest is room for names and arrows. */
+const CELL = 5.5;
+/** The height of the names printed on the floor. */
+const NAME = 0.6;
+const INDIGO = "#5b67d8";
+const WHITE = "#eef0f4";
 
 const DESCRIPTION =
-  "Homelab diagram. Machines on the tailnet: nixbox (desktop), nixtop (laptop), a phone and mre (mini PC). " +
-  "mre wakes nixbox through an ESP32 that presses its power button. T3 Code and Hermes run agents on the machines " +
-  "and call model APIs through routers. *.tomweise.dev resolves to mre's tailnet address; Tailscale Serve hands it to " +
-  "Caddy, which serves " + CONTAINERS.map(([n]) => n).join(", ") + ", each on its own Docker network.";
+  "Homelab diagram. On the tailnet: nixbox (desktop), nixtop (laptop) and a phone, all talking to mre, a mini PC. " +
+  "mre runs Docker: pufferfish and ARTEX, and behind Keycloak's login Jellyfin, Immich, SnapOtter and Glance.";
 
 const STYLE = `
-infra-diagram { display: block; position: relative; overflow: hidden; container-type: inline-size;
-  border-radius: 8px; background: var(--theme-surface-lowest, #0d0e13); user-select: none; }
+infra-diagram { display: block; position: relative; container-type: inline-size; user-select: none; }
 infra-diagram canvas { display: block; width: 100%; height: 100%; }
-.ifd-labels { position: absolute; inset: 0; pointer-events: none;
-  font: clamp(8px, 1.25cqw, 12px)/1.35 "JetBrains Mono", "JetBrains Mono Fallback", monospace; }
-.ifd-label { text-align: center; white-space: nowrap; transition: opacity 0.3s; }
-.ifd-label > div { position: relative; top: 2.4em; }
-.ifd-label b { display: block; color: var(--theme-on-surface, #e3e1e9); font-weight: 600; transition: color 0.2s; }
-.ifd-label span { color: var(--theme-outline, #90909a); font-size: 0.85em; transition: opacity 0.3s; }
-.ifd-label.hot b { color: var(--theme-primary, #81d4dd); }
-.ifd-floor { color: var(--theme-outline, #90909a); font-size: 1.35em; letter-spacing: 0.05em; }
-.ifd-callout > div { top: 0; transform: translate(50%, -50%); text-align: left; padding: 0 0 4em 0.6em;
-  border-left: 1px solid var(--theme-primary, #81d4dd); color: var(--theme-on-surface, #e3e1e9); }
-.ifd-callout i { font-style: normal; color: var(--theme-primary, #81d4dd); font-weight: 700; margin-right: 0.5em; }
-.ifd-callout.lit i { text-shadow: 0 0 8px var(--theme-primary, #81d4dd); }
-infra-diagram.overview .ifd-label span { opacity: 0; }
-infra-diagram.overview .ifd-callout, infra-diagram.overview .ifd-label.minor { opacity: 0 !important; }
-.ifd-views { position: absolute; top: 10px; left: 10px; display: flex; gap: 4px; }
-.ifd-views button { width: 30px; height: 30px; border: 1px solid var(--theme-outline-variant, #46464f); border-radius: 6px;
-  background: var(--theme-surface, #1f1f25); color: var(--theme-outline, #90909a); cursor: pointer; display: grid; place-items: center; padding: 0; }
-.ifd-views button::before { content: ""; width: 16px; height: 16px; background: currentColor;
-  mask: var(--icon) center / 16px no-repeat; -webkit-mask: var(--icon) center / 16px no-repeat; }
-.ifd-views button:hover { color: var(--theme-on-surface, #e3e1e9); }
-.ifd-views button[aria-pressed="true"] { color: var(--theme-primary, #81d4dd); border-color: var(--theme-primary, #81d4dd); }
+infra-diagram .links { position: absolute; margin: 0; padding: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 `;
+
+type Three = typeof THREE;
+
+// ---- Models ----
+// Each faces +z, stands on y = 0 and fits in a cell about 3 units across.
+
+/** A Docker container, as a shipping container in the app's colour: ribbed sides, lock bars on its doors. */
+function container(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, color: string) {
+  const g = new T.Group();
+  const L = 2.8, H = 1.3, D = 1.4;
+  const box = new T.Mesh(squircleBox(T, mv, L, H, D, 0.1, 4, 10), plastic(T, color, grain));
+  box.position.y = H / 2;
+  g.add(box);
+  const rib = new T.BoxGeometry(0.1, H - 0.28, 0.06);
+  const ribMat = plastic(T, new T.Color(color).multiplyScalar(0.82), grain);
+  for (let i = 0; i < 9; i++)
+    for (const z of [D / 2, -D / 2]) {
+      const r = new T.Mesh(rib, ribMat);
+      r.position.set(-L / 2 + 0.35 + (i * (L - 0.7)) / 8, H / 2, z);
+      g.add(r);
+    }
+  const metal = new T.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.3, metalness: 0.9 });
+  const bar = new T.CylinderGeometry(0.035, 0.035, H - 0.2, 8);
+  for (const z of [-0.45, -0.15, 0.15, 0.45]) {
+    const b = new T.Mesh(bar, metal);
+    b.position.set(L / 2 + 0.03, H / 2, z);
+    g.add(b);
+  }
+  return g;
+}
+
+/** Keycloak: the one login, as a padlock. */
+function padlock(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
+  const g = new T.Group();
+  const body = new T.Mesh(squircleBox(T, mv, 1.9, 1.5, 1, 0.3, 4, 12), plastic(T, WHITE, grain));
+  body.position.y = 0.75;
+  const metal = new T.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.3, metalness: 0.9 });
+  const shackle = new T.Mesh(new T.TorusGeometry(0.58, 0.13, 12, 32, Math.PI), metal);
+  shackle.position.y = 1.95;
+  g.add(body, shackle);
+  for (const x of [-0.58, 0.58]) {
+    const leg = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.5, 12), metal);
+    leg.position.set(x, 1.7, 0);
+    g.add(leg);
+  }
+  return g;
+}
+
+function miniPc(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
+  const g = new T.Group();
+  const box = new T.Mesh(squircleBox(T, mv, 1.5, 2.4, 2, 0.2, 4, 12), plastic(T, WHITE, grain));
+  box.position.y = 1.2;
+  g.add(box);
+  const vent = new T.MeshStandardMaterial({ color: INDIGO, roughness: 0.5 });
+  for (let i = 0; i < 3; i++) {
+    const v = new T.Mesh(new T.BoxGeometry(0.7, 0.07, 0.04), vent);
+    v.position.set(0, 1.85 - i * 0.16, 1.0);
+    g.add(v);
+  }
+  const led = new T.Mesh(new T.SphereGeometry(0.08, 12, 8), new T.MeshBasicMaterial({ color: "#3b82f6" }));
+  led.position.set(0, 0.6, 1.0);
+  g.add(led);
+  return { group: g, led: led.material };
+}
+
+function laptop(T: Three, mv: typeof MergeVertices, grain: THREE.Texture, screen: THREE.Texture) {
+  const g = new T.Group();
+  const base = new T.Mesh(squircleBox(T, mv, 2.7, 0.18, 1.9, 0.08, 4, 10), plastic(T, WHITE, grain));
+  base.position.y = 0.09;
+  g.add(base);
+  const kb = buildKeyboard(T, mv, WHITE, grain);
+  kb.board.scale.set(0.68, 0.4, 0.68);
+  kb.board.position.set(0, 0.1, 0.1);
+  g.add(kb.board);
+  // The lid, hinged at the base's back edge and leaning back a little.
+  const hinge = new T.Group();
+  hinge.position.set(0, 0.18, -0.9);
+  hinge.rotation.x = -0.28;
+  const lid = new T.Mesh(squircleBox(T, mv, 2.7, 1.8, 0.12, 0.06, 4, 10), plastic(T, WHITE, grain));
+  lid.position.y = 0.9;
+  const glass = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), new T.MeshBasicMaterial({ map: screen }));
+  glass.position.set(0, 0.9, 0.065);
+  hinge.add(lid, glass);
+  g.add(hinge);
+  return { group: g, keyboard: kb };
+}
+
+function phone(T: Three, mv: typeof MergeVertices, grain: THREE.Texture) {
+  const g = new T.Group();
+  const body = new T.Mesh(squircleBox(T, mv, 1.1, 2.1, 0.22, 0.09, 4, 10), plastic(T, WHITE, grain));
+  body.position.y = 1.05;
+  const glass = new T.Mesh(new T.PlaneGeometry(0.9, 1.75), new T.MeshBasicMaterial({ color: "#3b5bdb" }));
+  glass.position.set(0, 1.05, 0.115);
+  g.add(body, glass);
+  g.rotation.x = -0.12;
+  return g;
+}
 
 class InfraDiagram extends HTMLElement {
   private stop?: () => void;
@@ -159,11 +213,13 @@ class InfraDiagram extends HTMLElement {
   }
 
   private async start() {
-    const [T, { mergeVertices }, { CSS2DRenderer, CSS2DObject }] = await Promise.all([
+    const [T, { mergeVertices }] = await Promise.all([
       import("three"),
       import("three/examples/jsm/utils/BufferGeometryUtils.js"),
-      import("three/examples/jsm/renderers/CSS2DRenderer.js"),
+      // The names are drawn into canvases, so the page's font has to be there first.
+      document.fonts.load('700 48px "JetBrains Mono"').catch(() => []),
     ]);
+    // Removed from the page while three loaded.
     if (!this.isConnected || this.stop) return;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -171,13 +227,9 @@ class InfraDiagram extends HTMLElement {
     const token = (name: string, fallback: string) => css.getPropertyValue(`--theme-${name}`).trim() || fallback;
     const C = {
       primary: token("primary", "#81d4dd"),
-      tertiary: token("tertiary", "#b8c6ea"),
-      secondary: token("secondary", "#cce7eb"),
       text: token("on-surface", "#e3e1e9"),
       outline: token("outline", "#90909a"),
       faint: token("outline-variant", "#46464f"),
-      surface: token("surface", "#1f1f25"),
-      deep: token("surface-lowest", "#0d0e13"),
     };
 
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
@@ -185,307 +237,375 @@ class InfraDiagram extends HTMLElement {
     renderer.domElement.setAttribute("role", "img");
     renderer.domElement.setAttribute("aria-label", DESCRIPTION);
     this.appendChild(renderer.domElement);
-    const labels = new CSS2DRenderer();
-    labels.domElement.className = "ifd-labels";
-    this.appendChild(labels.domElement);
+    // The same links as the clicks, for the keyboard and screen readers.
+    const links = document.createElement("ul");
+    links.className = "links";
+    for (const { name, repo } of Object.values(THINGS)) if (repo) {
+      const a = Object.assign(document.createElement("a"), { href: repo, target: "_blank", rel: "noopener", textContent: `${name} on GitHub` });
+      links.appendChild(document.createElement("li")).appendChild(a);
+    }
+    this.appendChild(links);
 
     const scene = new T.Scene();
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
-    const LOOK = new T.Vector3(0.6, 0.8, 1).normalize();
-    scene.add(new T.HemisphereLight(0xdfe6ff, 0x30333a, 1.1));
-    const key = new T.DirectionalLight(0xffffff, 1.6);
-    key.position.set(-3, 8, 6);
+    // Straight from the front and well above, so the grid's lines run
+    // straight back and across.
+    const LOOK = new T.Vector3(0, 1.35, 0.9).normalize();
+    scene.add(new T.HemisphereLight(0xffffff, 0x3a3d48, 1.3));
+    const key = new T.DirectionalLight(0xffffff, 1.7);
+    key.position.set(-4, 9, 6);
     scene.add(key);
-
     const grain = plasticGrain(T);
 
-    // The page's grid, far below everything, like graph paper under the model.
-    const grid = new T.GridHelper(240, 120, C.faint, C.faint);
-    (grid.material as THREE.Material).transparent = true;
-    (grid.material as THREE.Material).opacity = 0.35;
-    grid.position.y = FLOORS[2].y - 3;
-    scene.add(grid);
+    // ---- The grid ----
+    // Cell (col, row) is centred on x = col·CELL, z = row·CELL: the back row
+    // is furthest from the viewer.
+    const rows = GRID.map((line) => line.trim().split(/\s+/));
+    const cols = Math.max(...rows.map((r) => r.length));
+    const at = new Map<string, THREE.Vector3>();
+    rows.forEach((r, row) => r.forEach((id, col) => {
+      if (id !== ".") at.set(id, new T.Vector3(col * CELL, 0, row * CELL));
+    }));
 
-    // ---- Floors ----
-    const PW = 30, PD = 13.5;
-    const floorGroups = new Map<FloorId, THREE.Group>();
-    const floorLabels = new Map<FloorId, HTMLElement[]>();
-    for (const f of FLOORS) {
-      const g = new T.Group();
-      g.position.y = f.y;
-      scene.add(g);
-      floorGroups.set(f.id, g);
-      floorLabels.set(f.id, []);
-      const plate = new T.Mesh(
-        new T.PlaneGeometry(PW, PD).rotateX(-Math.PI / 2),
-        new T.MeshBasicMaterial({ color: C.surface, transparent: true, opacity: 0.45, depthWrite: false }),
-      );
-      g.add(plate);
-      g.add(dashedRect(PW, PD, C.outline, 0.4, 0.25));
-      const tag = labelEl(f.name, undefined, "ifd-floor");
-      const obj = new CSS2DObject(tag);
-      obj.position.set(-PW / 2 + 2.2, 0, PD / 2 - 0.6);
-      g.add(obj);
-      floorLabels.get(f.id)!.push(tag);
-    }
+    // The floor grid, painted on a canvas that fades out towards its edges,
+    // so the diagram has no hard border on the page.
+    const M = 3; // cells of grid beyond the diagram on every side
+    const gx0 = -CELL / 2 - M * CELL, gz0 = -CELL / 2 - M * CELL;
+    const gw = (cols + 2 * M) * CELL, gd = (rows.length + 2 * M) * CELL;
+    const PX = 24; // canvas pixels per world unit
+    const gridCanvas = Object.assign(document.createElement("canvas"), { width: gw * PX, height: gd * PX });
+    const gc = gridCanvas.getContext("2d")!;
+    gc.strokeStyle = C.outline;
+    gc.globalAlpha = 0.35;
+    gc.lineWidth = 2;
+    for (let x = 0; x <= gw; x += CELL / 2) { gc.beginPath(); gc.moveTo(x * PX, 0); gc.lineTo(x * PX, gd * PX); gc.stroke(); }
+    for (let z = 0; z <= gd; z += CELL / 2) { gc.beginPath(); gc.moveTo(0, z * PX); gc.lineTo(gw * PX, z * PX); gc.stroke(); }
+    gc.globalAlpha = 1;
+    gc.globalCompositeOperation = "destination-in";
+    const fade = gc.createRadialGradient(gw * PX / 2, gd * PX / 2, 0, gw * PX / 2, gd * PX / 2, Math.max(gw, gd) * PX / 2);
+    fade.addColorStop(0.3, "rgba(0,0,0,1)");
+    fade.addColorStop(0.72, "rgba(0,0,0,0)");
+    gc.fillStyle = fade;
+    gc.fillRect(0, 0, gw * PX, gd * PX);
+    const gridTex = new T.CanvasTexture(gridCanvas);
+    gridTex.anisotropy = 8;
+    const floor = new T.Mesh(new T.PlaneGeometry(gw, gd).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: gridTex, transparent: true, depthWrite: false }));
+    floor.position.set(gx0 + gw / 2, 0, gz0 + gd / 2);
+    scene.add(floor);
 
-    function dashedRect(w: number, d: number, color: string, dash: number, gap: number) {
-      const pts = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [-w / 2, -d / 2]]
-        .map(([x, z]) => new T.Vector3(x, 0.02, z));
-      const line = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineDashedMaterial({ color, dashSize: dash, gapSize: gap, transparent: true }));
-      line.computeLineDistances();
-      return line;
-    }
-
-    function labelEl(name: string, sub?: string, cls = "") {
-      const el = document.createElement("div");
-      el.className = `ifd-label ${cls}`;
-      const inner = document.createElement("div");
-      const b = document.createElement("b");
-      b.textContent = name;
-      inner.appendChild(b);
-      if (sub) {
-        const s = document.createElement("span");
-        s.textContent = sub;
-        inner.appendChild(s);
-      }
-      el.appendChild(inner);
-      return el;
-    }
-
-    // ---- Screens ----
-    // Each TV's picture is a small canvas: off, static, a terminal that grows
-    // as the keyboard types, or (on mre) a grid of service lights.
-    interface Screen { ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; mode: "off" | "static" | "term" | "lights"; lines: number[]; flash: number[] }
-    const screens = new Map<string, Screen>();
-    const SCW = 128, SCH = 98;
-    function makeScreen(id: string, mode: Screen["mode"]) {
-      const canvas = Object.assign(document.createElement("canvas"), { width: SCW, height: SCH });
+    // Text printed flat on the floor, reading from the front, so it lines up
+    // with the grid like the things do. White, so a material colour tints it.
+    function floorText(text: string, size: number) {
+      const PXU = 128; // canvas pixels per world unit
+      const font = `700 ${size * PXU}px "JetBrains Mono", "JetBrains Mono Fallback", monospace`;
+      const canvas = document.createElement("canvas");
+      let ctx = canvas.getContext("2d")!;
+      ctx.font = font;
+      canvas.width = Math.ceil(ctx.measureText(text).width) + 8;
+      canvas.height = Math.ceil(size * PXU * 1.3);
+      ctx = canvas.getContext("2d")!;
+      ctx.font = font;
+      ctx.fillStyle = "#fff";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 4, canvas.height / 2);
       const tex = new T.CanvasTexture(canvas);
       tex.colorSpace = T.SRGBColorSpace;
-      const s: Screen = { ctx: canvas.getContext("2d")!, tex, mode, lines: [0.5, 0.8, 0.3, 0], flash: CONTAINERS.map(() => 0) };
-      screens.set(id, s);
+      tex.anisotropy = 8;
+      // Drawn over everything: a tall thing in the cell in front, or an
+      // arrow, would otherwise hide it.
+      const mesh = new T.Mesh(
+        new T.PlaneGeometry(canvas.width / PXU, canvas.height / PXU).rotateX(-Math.PI / 2),
+        new T.MeshBasicMaterial({ map: tex, color: C.text, transparent: true, depthWrite: false, depthTest: false }),
+      );
+      mesh.renderOrder = 10;
+      return mesh;
+    }
+
+    // A one-colour logo printed flat on the floor, like the names; drawn
+    // once its image loads.
+    function floorMark(src: string, color: string, size: number) {
+      const S = 256;
+      const canvas = Object.assign(document.createElement("canvas"), { width: S, height: S });
+      const tex = new T.CanvasTexture(canvas);
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.anisotropy = 8;
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0, S, S);
+        ctx.globalCompositeOperation = "source-in";
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, S, S);
+        tex.needsUpdate = true;
+      };
+      img.src = src;
+      return new T.Mesh(
+        new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
+        new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.9, depthWrite: false }),
+      );
+    }
+
+    // The zones' plates: each one sheet the shape of its cells together. Each
+    // cell gives its four edges, going round the same way; an edge two cells
+    // share comes once each way and cancels, and what is left chains into
+    // the outline.
+    const IN = 0.2; // inset from the grid lines
+    const outline: [number, number][] = [];
+    const pt = (p: [number, number]) => p.join(",");
+    const inward = (a: [number, number], b: [number, number]) => {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+    };
+    const zoneCells = new Map<string, [number, number][]>();
+    ZONES.forEach((line, row) => line.trim().split(/\s+/).forEach((z, col) => {
+      if (z !== ".") zoneCells.set(z, [...zoneCells.get(z) ?? [], [col * CELL, row * CELL]]);
+    }));
+    for (const [z, cells] of zoneCells) {
+      const edges = new Map<string, [[number, number], [number, number]]>();
+      for (const [x, cz] of cells) {
+        const c: [number, number][] = [[x - CELL / 2, cz - CELL / 2], [x + CELL / 2, cz - CELL / 2], [x + CELL / 2, cz + CELL / 2], [x - CELL / 2, cz + CELL / 2]];
+        outline.push(...c);
+        c.forEach((a, k) => {
+          const b = c[(k + 1) % 4];
+          if (!edges.delete(`${pt(b)}>${pt(a)}`)) edges.set(`${pt(a)}>${pt(b)}`, [a, b]);
+        });
+      }
+      const next = new Map([...edges.values()].map(([a, b]) => [pt(a), b]));
+      const loop: [number, number][] = [];
+      let p0 = [...edges.values()][0][0];
+      do {
+        loop.push(p0);
+        p0 = next.get(pt(p0))!;
+      } while (pt(p0) !== pt(loop[0]) && loop.length <= edges.size);
+      // Keep only the corners, then move every edge inwards: a corner moves
+      // along the inward normals of both its edges.
+      const corners = loop.filter((p, k) => {
+        const a = loop[(k + loop.length - 1) % loop.length], b = loop[(k + 1) % loop.length];
+        return (a[0] === p[0]) !== (p[0] === b[0]);
+      });
+      const shape = corners.map((p, k): [number, number] => {
+        const n1 = inward(corners[(k + corners.length - 1) % corners.length], p);
+        const n2 = inward(p, corners[(k + 1) % corners.length]);
+        return [p[0] + (n1[0] + n2[0]) * IN, p[1] + (n1[1] + n2[1]) * IN];
+      });
+      const zone = ZONE[z];
+      const plate = new T.Mesh(
+        // A shape is drawn in x, y; laid flat, its y becomes −z.
+        new T.ShapeGeometry(new T.Shape(shape.map(([x, sz]) => new T.Vector2(x, -sz)))).rotateX(-Math.PI / 2),
+        new T.MeshBasicMaterial({ color: zone.color || C.text, transparent: true, opacity: zone.fill, depthWrite: false, side: T.DoubleSide }),
+      );
+      plate.position.y = 0.01;
+      scene.add(plate);
+      scene.add(new T.LineLoop(
+        new T.BufferGeometry().setFromPoints(shape.map(([x, sz]) => new T.Vector3(x, 0.02, sz))),
+        new T.LineBasicMaterial({ color: C.text, transparent: true, opacity: 0.7 }),
+      ));
+      // The logo flat on the floor, centred on the grid lines' cross in the
+      // middle of the zone's top-left cell.
+      const [lx, lz] = cells[0];
+      const mark = floorMark(zone.logo, zone.color || C.text, 2.2);
+      mark.position.set(lx, 0.03, lz);
+      scene.add(mark);
+    }
+
+    // The diagram's own clock, which stands still while it is off screen.
+    let clock = 0;
+
+    // ---- Screens ----
+    // The NixOS snowflake turning slowly; while T3 has the machine working,
+    // a terminal that fills as the keyboard types.
+    interface Screen { ctx: CanvasRenderingContext2D; tex: THREE.CanvasTexture; lines: number[]; spin: number; busy: number }
+    const SCW = 128, SCH = 98, RES = 2;
+    function makeScreen(): Screen {
+      const canvas = Object.assign(document.createElement("canvas"), { width: SCW * RES, height: SCH * RES });
+      const tex = new T.CanvasTexture(canvas);
+      tex.colorSpace = T.SRGBColorSpace;
+      const s = { ctx: canvas.getContext("2d")!, tex, lines: [0.5, 0.8, 0.3, 0], spin: Math.random() * 6, busy: 0 };
       paint(s);
       return s;
     }
+    // The NixOS snowflake, the same Simple Icons path as the NixOS badge
+    // (public/badges/icons/nixos.svg), on a 24-unit square.
+    const NIX = new Path2D("M7.352 1.592l-1.364.002L5.32 2.75l1.557 2.713-3.137-.008-1.32 2.34H14.11l-1.353-2.332-3.192-.006-2.214-3.865zm6.175 0l-2.687.025 5.846 10.127 1.341-2.34-1.59-2.765 2.24-3.85-.683-1.182h-1.336l-1.57 2.705-1.56-2.72zm6.887 4.195l-5.846 10.125 2.696-.008 1.601-2.76 4.453.016.682-1.183-.666-1.157-3.13-.008L21.778 8.1l-1.365-2.313zM9.432 8.086l-2.696.008-1.601 2.76-4.453-.016L0 12.02l.666 1.157 3.13.008-1.575 2.71 1.365 2.315L9.432 8.086zM7.33 12.25l-.006.01-.002-.004-1.342 2.34 1.59 2.765-2.24 3.85.684 1.182H7.35l.004-.006h.001l1.567-2.698 1.558 2.72 2.688-.026-.004-.006h.01L7.33 12.25zm2.55 3.93l1.354 2.332 3.192.006 2.215 3.865 1.363-.002.668-1.156-1.557-2.713 3.137.008 1.32-2.34H9.881Z");
+    function snowflake(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      ctx.scale(r / 12, r / 12);
+      ctx.translate(-12, -12);
+      ctx.fillStyle = "#7ebae4";
+      ctx.fill(NIX);
+      ctx.restore();
+    }
     function paint(s: Screen) {
       const { ctx } = s;
-      if (s.mode === "static") {
-        const img = ctx.createImageData(SCW, SCH);
-        for (let i = 0; i < img.data.length; i += 4) {
-          const v = Math.random() * 200 + 20;
-          img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-          img.data[i + 3] = 255;
-        }
-        ctx.putImageData(img, 0, 0);
-      } else {
-        ctx.fillStyle = s.mode === "off" ? "#050607" : "#0b0f12";
-        ctx.fillRect(0, 0, SCW, SCH);
-        if (s.mode === "term") {
-          ctx.fillStyle = C.primary;
-          ctx.fillRect(0, 0, SCW, 7);
-          ctx.fillStyle = C.text;
-          s.lines.forEach((w, i) => ctx.fillRect(14, 18 + i * 13, w * 96, 6));
-          ctx.fillStyle = C.primary;
-          ctx.fillRect(8, 18, 3, 6 + 13 * (s.lines.length - 1));
-        } else if (s.mode === "lights") {
-          s.flash.forEach((f, i) => {
-            const x = 18 + (i % 4) * 26, y = 20 + Math.floor(i / 4) * 24;
-            ctx.fillStyle = CONTAINERS[i][2];
-            ctx.globalAlpha = 0.35 + 0.65 * f;
-            ctx.fillRect(x, y, 16, 12);
-          });
-          ctx.globalAlpha = 1;
-        }
-      }
+      ctx.setTransform(RES, 0, 0, RES, 0, 0);
+      ctx.fillStyle = "#16203f";
+      ctx.fillRect(0, 0, SCW, SCH);
+      if (s.busy > clock) {
+        ctx.fillStyle = "#e8ecff";
+        s.lines.forEach((w, i) => ctx.fillRect(18, 20 + i * 11, w * 84, 5));
+      } else snowflake(ctx, SCW / 2, SCH / 2, 30, s.spin);
       s.tex.needsUpdate = true;
     }
 
-    // ---- Nodes ----
-    interface Node { spec: NodeSpec; group: THREE.Group; body: THREE.Object3D; base: THREE.Vector3; label?: HTMLElement; lift: number; hover: boolean; bob: number; led?: THREE.MeshBasicMaterial; keyboard?: ReturnType<typeof buildKeyboard>; typing: number }
+    // A logo on a small rounded tile, facing +z; drawn once its image loads.
+    function logo(id: string, color: string, size: number) {
+      const spec = LOGOS[id];
+      if (!spec) return undefined;
+      const S = 128;
+      const canvas = Object.assign(document.createElement("canvas"), { width: S, height: S });
+      const ctx = canvas.getContext("2d")!;
+      const tex = new T.CanvasTexture(canvas);
+      tex.colorSpace = T.SRGBColorSpace;
+      tex.anisotropy = 8;
+      const img = new Image();
+      img.onload = () => {
+        ctx.beginPath();
+        ctx.roundRect(0, 0, S, S, 22);
+        ctx.clip();
+        if (spec.mono) {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, S, S);
+          // The path in white: draw it, then paint white over only what it covered.
+          const mark = Object.assign(document.createElement("canvas"), { width: S, height: S });
+          const m = mark.getContext("2d")!;
+          m.drawImage(img, 24, 24, S - 48, S - 48);
+          m.globalCompositeOperation = "source-in";
+          m.fillStyle = "#fff";
+          m.fillRect(0, 0, S, S);
+          ctx.drawImage(mark, 0, 0);
+        } else ctx.drawImage(img, 0, 0, S, S);
+        tex.needsUpdate = true;
+      };
+      img.src = spec.src;
+      return new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: tex, transparent: true }));
+    }
+
+    // ---- Things ----
+    interface Node { id: string; body: THREE.Group; name: THREE.MeshBasicMaterial; nameW: number; lift: number; bob: number; keyboard?: ReturnType<typeof buildKeyboard>; screen?: Screen; typing: number; led?: THREE.MeshBasicMaterial }
     const nodes = new Map<string, Node>();
-    const ledOff = new T.Color(0x2b2f33);
-    const ledOn = new T.Color(C.primary);
-    for (const spec of NODES) {
-      const floor = floorGroups.get(spec.floor)!;
+    for (const [id, pos] of at) {
+      const thing = THINGS[id];
+      if (!thing) throw new Error(`infra-diagram: nothing called "${id}"`);
       const group = new T.Group();
-      group.position.set(spec.x, 0, spec.z);
-      floor.add(group);
+      group.position.copy(pos);
+      scene.add(group);
       const body = new T.Group();
       group.add(body);
-      const s = spec.scale ?? 1;
-      const node: Node = { spec, group, body, base: new T.Vector3(), lift: 0, hover: false, bob: 0, typing: 0 };
+      // The name sits just in front of the thing, which stands a little
+      // back in its cell.
+      const name = floorText(thing.name, NAME);
+      name.position.set(0, 0.03, 1.3);
+      group.add(name);
+      body.position.z = -0.6;
+      const node: Node = { id, body, name: name.material, nameW: (name.geometry.parameters as { width: number }).width, lift: 0, bob: 0, typing: 0 };
 
-      if (spec.kind === "tv") {
-        const { tv, glass } = buildTv(T, mergeVertices, spec.color ?? "#5b5e65", grain);
-        const screen = makeScreen(spec.id, spec.id === "mre" ? "lights" : spec.id === "nixbox" && !still ? "off" : "term");
-        const glassMesh = new T.Mesh(glass, new T.MeshStandardMaterial({
-          map: screen.tex, emissiveMap: screen.tex, emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.15,
-        }));
+      if (thing.kind === "pc") {
+        // The TV model as a monitor, with its keyboard in front.
+        const screen = makeScreen();
+        const { tv, glass } = buildTv(T, mergeVertices, WHITE, grain);
+        const glassMesh = new T.Mesh(glass, new T.MeshStandardMaterial({ map: screen.tex, emissiveMap: screen.tex, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.15 }));
         glassMesh.position.set(0, TV.SY, TV.SIZE / 2);
         tv.add(glassMesh);
-        tv.scale.setScalar(s);
-        tv.position.y = (TV.SIZE / 2) * s;
-        tv.rotation.y = -0.12;
-        body.add(tv);
-        if (spec.keyboard) {
-          const kb = buildKeyboard(T, mergeVertices, spec.color ?? "#5b5e65", grain);
-          kb.board.scale.setScalar(s * 0.95);
-          kb.board.position.set(0.1, 0, (TV.SIZE / 2 + 1.25) * s);
-          kb.board.rotation.y = -0.08;
-          body.add(kb.board);
-          node.keyboard = kb;
+        tv.scale.setScalar(0.68);
+        tv.position.set(0, (TV.SIZE / 2) * 0.68, -0.6);
+        const kb = buildKeyboard(T, mergeVertices, WHITE, grain);
+        kb.board.scale.setScalar(0.68);
+        kb.board.position.set(0, 0, 0.95);
+        body.add(tv, kb.board);
+        node.keyboard = kb;
+        node.screen = screen;
+      } else if (thing.kind === "laptop") {
+        const screen = makeScreen();
+        const l = laptop(T, mergeVertices, grain, screen.tex);
+        body.add(l.group);
+        node.keyboard = l.keyboard;
+        node.screen = screen;
+      } else if (thing.kind === "phone") {
+        body.add(phone(T, mergeVertices, grain));
+      } else if (thing.kind === "minipc") {
+        const m = miniPc(T, mergeVertices, grain);
+        body.add(m.group);
+        node.led = m.led;
+      } else if (thing.kind === "lock") {
+        body.add(padlock(T, mergeVertices, grain));
+        const face = logo(id, "#4aa3df", 0.85);
+        if (face) {
+          face.position.set(0, 0.75, 0.51);
+          body.add(face);
         }
-      } else if (spec.kind === "phone") {
-        const phone = new T.Mesh(squircleBox(T, mergeVertices, 0.85, 1.7, 0.12, 0.05, 4, 10), plastic(T, "#2c2e33", grain));
-        const glow = new T.Mesh(new T.PlaneGeometry(0.72, 1.5), new T.MeshBasicMaterial({ color: C.primary, transparent: true, opacity: 0.55 }));
-        glow.position.z = 0.065;
-        phone.add(glow);
-        phone.position.y = 0.95;
-        phone.rotation.set(-0.25, -0.3, 0);
-        body.add(phone);
-      } else if (spec.kind === "board") {
-        // The ESP32 on its green board, a blue optocoupler module, and the
-        // wire to the PC's power-switch pins.
-        const pcb = new T.Mesh(new T.BoxGeometry(1.2, 0.08, 0.8), new T.MeshStandardMaterial({ color: "#1f6b45", roughness: 0.6 }));
-        pcb.position.y = 0.04;
-        const chip = new T.Mesh(new T.BoxGeometry(0.42, 0.1, 0.42), new T.MeshStandardMaterial({ color: "#c9ccd2", metalness: 0.8, roughness: 0.3 }));
-        chip.position.set(-0.2, 0.13, 0);
-        const lcd = new T.Mesh(new T.BoxGeometry(0.4, 0.04, 0.55), new T.MeshStandardMaterial({ color: "#0d1418", roughness: 0.2 }));
-        lcd.position.set(0.32, 0.1, 0);
-        const opto = new T.Mesh(new T.BoxGeometry(0.5, 0.18, 0.35), new T.MeshStandardMaterial({ color: "#2457b8", roughness: 0.5 }));
-        opto.position.set(-0.3, 0.09, -0.95);
-        node.led = new T.MeshBasicMaterial({ color: ledOff });
-        const led = new T.Mesh(new T.SphereGeometry(0.07, 12, 8), node.led);
-        led.position.set(0.42, 0.14, 0.32);
-        body.add(pcb, chip, lcd, opto, led);
-      } else if (spec.kind === "gateway") {
-        // The reference's dotted cube: dark, with a stipple of light, white
-        // edges and a slab under it.
-        const size = 1.9 * s;
-        const box = new T.BoxGeometry(size, size, size);
-        const cube = new T.Mesh(box, new T.MeshStandardMaterial({ map: stipple(), emissiveMap: stipple(), emissive: 0xffffff, emissiveIntensity: 0.5, color: 0x16181b }));
-        cube.position.y = size / 2 + 0.2;
-        const edges = new T.LineSegments(new T.EdgesGeometry(box), new T.LineBasicMaterial({ color: C.text, transparent: true }));
-        edges.position.copy(cube.position);
-        const slabGeo = new T.BoxGeometry(size + 0.5, 0.2, size + 0.5);
-        const slab = new T.Mesh(slabGeo, new T.MeshStandardMaterial({ color: 0x16181b }));
-        slab.position.y = 0.1;
-        const slabEdges = new T.LineSegments(new T.EdgesGeometry(slabGeo), new T.LineBasicMaterial({ color: C.text, transparent: true }));
-        slabEdges.position.y = 0.1;
-        node.led = new T.MeshBasicMaterial({ color: ledOff });
-        const led = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), node.led);
-        led.position.set(-size / 4, size / 2 + 0.2, size / 2 + 0.01);
-        body.add(slab, slabEdges, cube, edges, led);
-      } else if (spec.kind === "router") {
-        const box = new T.Mesh(squircleBox(T, mergeVertices, 1.5, 0.38, 1, 0.1, 4, 10), plastic(T, "#70747c", grain));
-        box.position.y = 0.19;
-        const port = new T.BoxGeometry(0.16, 0.1, 0.02);
-        const portMat = new T.MeshStandardMaterial({ color: 0x0b0c0d });
-        for (const x of [-0.35, -0.1, 0.15]) {
-          const p = new T.Mesh(port, portMat);
-          p.position.set(x, 0.19, 0.51);
-          body.add(p);
+      } else {
+        body.add(container(T, mergeVertices, grain, thing.color ?? WHITE));
+        const roof = logo(id, thing.color ?? WHITE, 1.1);
+        if (roof) {
+          roof.rotateX(-Math.PI / 2);
+          roof.position.y = 1.31;
+          body.add(roof);
         }
-        const rod = new T.Mesh(new T.CylinderGeometry(0.025, 0.03, 0.9, 8), new T.MeshStandardMaterial({ color: 0x1c1d20 }));
-        rod.position.set(0.55, 0.8, -0.3);
-        const tip = new T.Mesh(new T.SphereGeometry(0.06, 12, 8), new T.MeshStandardMaterial({ color: 0x1c1d20 }));
-        tip.position.set(0.55, 1.25, -0.3);
-        node.led = new T.MeshBasicMaterial({ color: ledOff });
-        const led = new T.Mesh(new T.SphereGeometry(0.06, 12, 8), node.led);
-        led.position.set(0.48, 0.25, 0.5);
-        body.add(box, rod, tip, led);
-      } else if (spec.kind === "cloud") {
-        const puff = new T.MeshStandardMaterial({ color: "#e9ecf2", roughness: 0.9 });
-        for (const [x, y, z, r] of [[0, 1.5, 0, 0.9], [-0.9, 1.2, 0.1, 0.65], [0.95, 1.15, 0, 0.7], [0.3, 1.1, 0.5, 0.6], [-0.4, 1.05, -0.4, 0.6]]) {
-          const ball = new T.Mesh(new T.SphereGeometry(r, 24, 16), puff);
-          ball.position.set(x, y, z);
-          body.add(ball);
-        }
-        const ring = new T.Line(
-          new T.BufferGeometry().setFromPoints(new T.EllipseCurve(0, 0, 1.4, 1.4).getPoints(48).map((p) => new T.Vector3(p.x, 0.03, p.y))),
-          new T.LineDashedMaterial({ color: C.text, dashSize: 0.12, gapSize: 0.12, transparent: true }),
-        );
-        ring.computeLineDistances();
-        group.add(ring);
-      } else if (spec.kind === "container") {
-        // Three stacked slabs, like a little rack, on its own dashed plate:
-        // its own Docker network, `br-<name>`.
-        for (let i = 0; i < 3; i++) {
-          const slab = new T.Mesh(squircleBox(T, mergeVertices, 1.3, 0.34, 1.3, 0.1, 4, 10), plastic(T, i === 1 ? spec.color! : "#2f3237", grain));
-          slab.position.y = 0.22 + i * 0.4;
-          body.add(slab);
-        }
-        node.led = new T.MeshBasicMaterial({ color: spec.color });
-        const led = new T.Mesh(new T.SphereGeometry(0.06, 10, 8), node.led);
-        led.position.set(-0.4, 0.62, 0.66);
-        body.add(led);
-        group.add(dashedRect(2.3, 2.3, C.outline, 0.15, 0.12));
       }
-
-      if (spec.name) {
-        node.label = labelEl(spec.name, spec.sub, spec.kind === "container" ? "minor" : "");
-        const obj = new CSS2DObject(node.label);
-        // In front of the thing, so the name never sits on it.
-        if (spec.kind === "tv") obj.position.z = (TV.SIZE / 2 + (spec.keyboard ? 2.1 : 0.3)) * s;
-        else if (spec.kind === "gateway") obj.position.z = 1.2 * s + 0.4;
-        group.add(obj);
-        floorLabels.get(spec.floor)!.push(node.label);
-      }
-      nodes.set(spec.id, node);
+      nodes.set(id, node);
     }
 
-    function stipple() {
-      const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
-      const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, 64, 64);
-      ctx.fillStyle = "#fff";
-      for (let i = 0; i < 90; i++) ctx.fillRect(Math.floor(Math.random() * 64), Math.floor(Math.random() * 64), 1, 1);
-      const tex = new T.CanvasTexture(canvas);
-      tex.magFilter = T.NearestFilter;
-      tex.colorSpace = T.SRGBColorSpace;
-      return tex;
-    }
-
-    const callouts = CALLOUTS.map(({ node, n, text }) => {
-      const el = labelEl("", undefined, "ifd-callout");
-      const b = el.querySelector("b")!;
-      const num = document.createElement("i");
-      num.textContent = String(n);
-      b.append(num, text);
-      const obj = new CSS2DObject(el);
-      obj.position.set(0, 2, 0);
-      nodes.get(node)!.group.add(obj);
-      floorLabels.get(nodes.get(node)!.spec.floor)!.push(el);
-      return el;
-    });
-
-    // ---- Links ----
-    const LINK_COLOR: Record<LinkKind, string> = {
-      tailnet: C.outline, wake: C.primary, t3: C.tertiary, agent: C.secondary, web: C.text, host: C.faint,
-    };
+    // ---- Arrows ----
+    // From one thing to the next at waist height, stopping short of both.
+    const H = 1.1;
+    const arrowMat = new T.MeshBasicMaterial({ color: C.text });
+    const shaft = new T.CylinderGeometry(0.05, 0.05, 1, 8).translate(0, 0.5, 0).rotateX(Math.PI / 2);
+    const head = new T.ConeGeometry(0.2, 0.5, 16).rotateX(Math.PI / 2);
     const curves = new Map<string, THREE.Curve<THREE.Vector3>>();
-    scene.updateMatrixWorld(true);
-    const at = (id: string) => {
-      const p = nodes.get(id)!.group.getWorldPosition(new T.Vector3());
-      p.y += 0.06;
-      return p;
-    };
-    for (const [from, to, kind] of LINKS) {
-      const a = at(from), b = at(to);
-      const curve: THREE.Curve<THREE.Vector3> = a.y === b.y
-        ? new T.LineCurve3(a, b)
-        : new T.QuadraticBezierCurve3(a, new T.Vector3((a.x + b.x) / 2, Math.max(a.y, b.y) + 1.5, (a.z + b.z) / 2), b);
-      curves.set(`${from}>${to}`, curve);
-      const dashed = kind === "tailnet" || kind === "host" || kind === "t3";
-      const material = dashed
-        ? new T.LineDashedMaterial({ color: LINK_COLOR[kind], dashSize: 0.25, gapSize: 0.18, transparent: true, opacity: kind === "host" ? 0.7 : 0.85 })
-        : new T.LineBasicMaterial({ color: LINK_COLOR[kind], transparent: true, opacity: kind === "web" ? 0.45 : 0.85 });
-      const line = new T.Line(new T.BufferGeometry().setFromPoints(curve.getPoints(a.y === b.y ? 1 : 40)), material);
-      if (dashed) line.computeLineDistances();
-      scene.add(line);
-      line.userData.floors = [nodes.get(from)!.spec.floor, nodes.get(to)!.spec.floor];
+    // How far from a thing's centre, heading `dir`, the arrow must start to
+    // clear the thing itself (at least `min`, more where its footprint on
+    // the floor reaches further, like a laptop's lid) and the name
+    // printed in front of it. The arrow floats at H, so from the camera it
+    // lies over floor a little further back: the name's box is moved forward
+    // by that much to match.
+    const shift = (H * LOOK.z) / LOOK.y;
+    scene.updateMatrixWorld();
+    // Where a ray from c heading dir leaves the box (in x and z), or 0 if it misses.
+    function exit(c: THREE.Vector3, dir: THREE.Vector3, x0: number, x1: number, z0: number, z1: number) {
+      let t0 = -Infinity, t1 = Infinity;
+      for (const [o, d, lo, hi] of [[c.x, dir.x, x0, x1], [c.z, dir.z, z0, z1]]) {
+        if (Math.abs(d) < 1e-9) {
+          if (o < lo || o > hi) return 0;
+          continue;
+        }
+        const ta = (lo - o) / d, tb = (hi - o) / d;
+        t0 = Math.max(t0, Math.min(ta, tb));
+        t1 = Math.min(t1, Math.max(ta, tb));
+      }
+      return t1 > Math.max(t0, 0) ? t1 : 0;
+    }
+    function clear(id: string, c: THREE.Vector3, dir: THREE.Vector3, min: number) {
+      const node = nodes.get(id)!;
+      const box = new T.Box3().setFromObject(node.body);
+      const hw = node.nameW / 2 + 0.2, hd = 0.5;
+      const cz = c.z + 1.3 + shift;
+      return Math.max(
+        min,
+        exit(c, dir, box.min.x, box.max.x, box.min.z, box.max.z) + 0.3,
+        exit(c, dir, c.x - hw, c.x + hw, cz - hd, cz + hd) + 0.15,
+      );
+    }
+    for (const [from, to] of LINKS) {
+      const a = at.get(from)!.clone().setY(H);
+      const b = at.get(to)!.clone().setY(H);
+      const dir = b.clone().sub(a).normalize();
+      // Each end stops short of its thing and of its thing's name.
+      a.addScaledVector(dir, clear(from, a, dir, 1.6));
+      b.addScaledVector(dir, -clear(to, b, dir.clone().negate(), 1.7));
+      // Too close together to leave room for an arrow: the packets still go.
+      curves.set(`${from}>${to}`, new T.LineCurve3(a, b));
+      const len = b.clone().sub(a).dot(dir);
+      if (len < 0.8) continue;
+      const s = new T.Mesh(shaft, arrowMat);
+      s.position.copy(a);
+      s.lookAt(b);
+      s.scale.z = len - 0.4;
+      const h = new T.Mesh(head, arrowMat);
+      h.position.copy(b).addScaledVector(dir, -0.25);
+      h.lookAt(b.clone().add(dir));
+      scene.add(s, h);
     }
 
     // ---- Packets ----
@@ -500,176 +620,91 @@ class InfraDiagram extends HTMLElement {
     const glowTex = new T.CanvasTexture(glowCanvas);
     interface Packet { sprite: THREE.Sprite; curve: THREE.Curve<THREE.Vector3>; back: boolean; start: number; dur: number; done: () => void }
     const packets: Packet[] = [];
-    let clock = 0;
     function send(from: string, to: string, dur: number, color: string, done: () => void = () => {}) {
-      const curve = curves.get(`${from}>${to}`) ?? curves.get(`${to}>${from}`);
+      const back = !curves.has(`${from}>${to}`);
+      const curve = curves.get(back ? `${to}>${from}` : `${from}>${to}`);
       if (!curve) return;
       const sprite = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
-      sprite.scale.setScalar(0.75);
+      sprite.scale.setScalar(1);
       scene.add(sprite);
-      packets.push({ sprite, curve, back: !curves.has(`${from}>${to}`), start: clock, dur, done });
+      packets.push({ sprite, curve, back, start: clock, dur, done });
     }
 
-    // ---- The story ----
-    // A queue of things to do at a time on the diagram's own clock, which
-    // stands still while it is off screen.
     const queue: { at: number; fn: () => void }[] = [];
     const after = (s: number, fn: () => void) => queue.push({ at: clock + s, fn });
-    const blink = (id: string, s = 0.35) => {
-      const n = nodes.get(id)!;
-      if (!n.led) return;
-      n.led.color.copy(ledOn);
-      after(s, () => n.led!.color.copy(n.spec.kind === "container" ? new T.Color(n.spec.color) : ledOff));
+    const pick = <X,>(xs: X[]) => xs[Math.floor(Math.random() * xs.length)];
+    const bob = (id: string) => (nodes.get(id)!.bob = 1);
+    const blink = () => {
+      const led = nodes.get("mre")!.led!;
+      led.color.set(C.primary);
+      after(0.3, () => led.color.set("#3b82f6"));
     };
-    const type = (id: string, s: number) => (nodes.get(id)!.typing = Math.max(nodes.get(id)!.typing, clock + s));
-    let nixboxOn = still;
 
-    function wakeStory() {
-      const nixbox = screens.get("nixbox")!;
-      nixbox.mode = "off";
-      nixboxOn = false;
-      paint(nixbox);
-      after(0.8, () => {
-        callouts[0].classList.add("lit");
-        send("mre", "esp", 1.3, C.primary, () => {
-          blink("esp", 0.5);
-          send("esp", "nixbox", 0.7, C.primary, () => {
-            nixbox.mode = "static";
-            after(1.6, () => {
-              nixbox.mode = "term";
-              nixbox.lines = [0.3, 0];
-              paint(nixbox);
-              nixboxOn = true;
-              callouts[0].classList.remove("lit");
-            });
-          });
+    // Someone on the tailnet opens an app: to mre, and for an app behind the
+    // login, past Keycloak's lock.
+    function webRound() {
+      const from = pick(["nixbox", "nixtop", "phone"]);
+      const app = pick(["jellyfin", "immich", "snapotter", "glance", "pufferfish", "artex"]);
+      send(from, "mre", 1, C.primary, () => {
+        blink();
+        if (app === "pufferfish" || app === "artex") send("mre", app, 1, C.primary, () => bob(app));
+        else send("mre", "keycloak", 0.6, C.primary, () => {
+          bob("keycloak");
+          send("keycloak", app, 0.8, C.primary, () => bob(app));
         });
       });
-      // Asleep again a while later, and the story starts over.
-      after(16, wakeStory);
+      after(1.2 + Math.random() * 1.3, webRound);
     }
-
-    function agentRound() {
-      const from = Math.random() < 0.7 ? "t3" : "hermes";
-      const r = ["r1", "r2", "r3"][Math.floor(Math.random() * 3)];
-      blink(from);
-      send(from, r, 0.8, C.secondary, () => {
-        blink(r);
-        send(r, "models", 0.9, C.secondary, () =>
-          send("models", r, 0.9, C.secondary, () => {
-            blink(r);
-            send(r, from, 0.8, C.secondary, () => {
-              blink(from);
-              if (from !== "t3") return;
-              const target = nixboxOn && Math.random() < 0.6 ? "nixbox" : "nixtop";
-              callouts[1].classList.add("lit");
-              send("t3", target, 1.1, C.tertiary, () => {
-                type(target, 1.6);
-                callouts[1].classList.remove("lit");
-              });
-            });
-          }));
+    // mre hands a coding task to a machine through T3, and it types away.
+    function t3Round() {
+      const to = pick(["nixbox", "nixtop"]);
+      send("mre", to, 1.2, "#ffd27a", () => {
+        const n = nodes.get(to)!;
+        n.typing = clock + 1.8;
+        n.screen!.busy = clock + 2.6;
       });
-      after(1.4 + Math.random() * 1.2, agentRound);
+      after(3 + Math.random() * 2, t3Round);
     }
-
-    function webRound() {
-      const i = Math.floor(Math.random() * CONTAINERS.length);
-      const [name] = CONTAINERS[i];
-      send("dns", "serve", 0.6, C.text, () =>
-        send("serve", "caddy", 0.5, C.text, () => {
-          blink("caddy", 0.2);
-          send("caddy", name, 0.8, CONTAINERS[i][2], () => {
-            nodes.get(name)!.bob = 1;
-            screens.get("mre")!.flash[i] = 1;
-          });
-        }));
-      after(0.7 + Math.random() * 0.8, webRound);
-    }
-
-    function phoneRound() {
-      send("phone", "mre", 1.2, C.outline);
-      after(3 + Math.random() * 3, phoneRound);
-    }
-
     if (!still) {
-      wakeStory();
-      agentRound();
       after(0.3, webRound);
-      after(1, phoneRound);
+      after(1.5, t3Round);
     }
 
-    // ---- Views ----
-    let view: View = "all";
-    const alpha = new Map<FloorId, number>(FLOORS.map((f) => [f.id, 1]));
-    const views = document.createElement("div");
-    views.className = "ifd-views";
-    const buttons = VIEWS.map((v) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("aria-label", v.label);
-      b.style.setProperty("--icon", `url("${v.icon}")`);
-      b.addEventListener("click", () => setView(v.id));
-      views.appendChild(b);
-      return b;
-    });
-    this.appendChild(views);
+    // ---- Framing ----
+    // The frame is the extent of every cell in use (and the plates), measured
+    // in the camera's own axes; the element takes that shape, so the scene
+    // fills it at any width.
+    const right = new T.Vector3(LOOK.z, 0, -LOOK.x).normalize();
+    const up = new T.Vector3().crossVectors(LOOK, right).normalize();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const take = (p: THREE.Vector3) => {
+      minX = Math.min(minX, p.dot(right)); maxX = Math.max(maxX, p.dot(right));
+      minY = Math.min(minY, p.dot(up)); maxY = Math.max(maxY, p.dot(up));
+    };
+    for (const p of at.values())
+      for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
+        for (const y of [0, 3.2]) take(new T.Vector3(p.x + dx * 1.7, y, p.z + dz * 1.7));
+    for (const [x, z] of outline) take(new T.Vector3(x, 0, z));
+    const target = right.clone().multiplyScalar((minX + maxX) / 2).add(up.clone().multiplyScalar((minY + maxY) / 2));
+    const halfW = (maxX - minX) / 2 + 0.5, halfH = (maxY - minY) / 2 + 0.8;
+    this.style.aspectRatio = `${(halfW / halfH).toFixed(3)}`;
+    camera.position.copy(target).addScaledVector(LOOK, 120);
+    camera.lookAt(target);
 
-    // Each view's frame: the centre and size that fit its floors, measured in
-    // the camera's own axes so it fits whatever the element's shape.
-    const camTarget = new T.Vector3();
-    let camHalf = 10;
-    const goal = { target: new T.Vector3(), half: 10 };
-    const frame = (v: View) => {
-      const fs = v === "all" ? FLOORS : FLOORS.filter((f) => f.id === v);
-      const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), LOOK).normalize();
-      const up = new T.Vector3().crossVectors(LOOK, right).normalize();
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const f of fs)
-        for (const [x, z] of [[-PW / 2, -PD / 2], [PW / 2, -PD / 2], [PW / 2, PD / 2], [-PW / 2, PD / 2]])
-          for (const dy of [0, 3.2]) {
-            const p = new T.Vector3(x, f.y + dy, z);
-            minX = Math.min(minX, p.dot(right)); maxX = Math.max(maxX, p.dot(right));
-            minY = Math.min(minY, p.dot(up)); maxY = Math.max(maxY, p.dot(up));
-          }
-      const target = right.multiplyScalar((minX + maxX) / 2).add(up.multiplyScalar((minY + maxY) / 2));
-      const aspect = this.clientWidth / Math.max(this.clientHeight, 1);
-      // The buttons sit over the top-left, so leave a little room.
-      const half = Math.max((maxY - minY) / 2, (maxX - minX) / 2 / aspect) * 1.06;
-      return { target, half };
+    const resize = () => {
+      const { clientWidth: w, clientHeight: h } = this;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      const half = Math.max(halfH, halfW / (w / h));
+      camera.left = (-half * w) / h;
+      camera.right = (half * w) / h;
+      camera.top = half;
+      camera.bottom = -half;
+      camera.updateProjectionMatrix();
     };
-    const setView = (v: View) => {
-      view = v;
-      Object.assign(goal, frame(v));
-      this.classList.toggle("overview", v === "all");
-      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(VIEWS[i].id === v)));
-      if (still) jump();
-    };
-    const jump = () => {
-      camTarget.copy(goal.target);
-      camHalf = goal.half;
-      for (const f of FLOORS) setAlpha(f.id, view === "all" || view === f.id ? 1 : 0.08);
-    };
-
-    function setAlpha(id: FloorId, a: number) {
-      alpha.set(id, a);
-      floorGroups.get(id)!.traverse((o) => {
-        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-        if (!m) return;
-        // Remember what the material was before any fading.
-        m.userData.base ??= m.opacity;
-        m.userData.transparent ??= m.transparent;
-        const transparent = m.userData.transparent || a < 0.999;
-        if (transparent !== m.transparent) {
-          m.transparent = transparent;
-          m.needsUpdate = true;
-        }
-        m.opacity = m.userData.base * a;
-      });
-      for (const el of floorLabels.get(id)!) el.style.opacity = String(a < 0.5 ? 0 : a);
-    }
-    const linkLines: THREE.Line[] = [];
-    scene.traverse((o) => { if (o instanceof T.Line && o.userData.floors) linkLines.push(o); });
+    const sizeObserver = new ResizeObserver(resize);
+    sizeObserver.observe(this);
+    resize();
 
     // ---- Hover ----
     const ray = new T.Raycaster();
@@ -681,31 +716,17 @@ class InfraDiagram extends HTMLElement {
     };
     const leave = () => pointer.set(9, 9);
     const click = () => {
-      if (hovered && view !== hovered.spec.floor) setView(hovered.spec.floor);
+      const repo = hovered && THINGS[hovered.id].repo;
+      if (repo) window.open(repo, "_blank", "noopener");
     };
     renderer.domElement.addEventListener("pointermove", move);
     renderer.domElement.addEventListener("pointerleave", leave);
     renderer.domElement.addEventListener("click", click);
-    const pickables = [...nodes.values()].map((n) => n.body);
-
-    const resize = () => {
-      const { clientWidth: w, clientHeight: h } = this;
-      if (!w || !h) return;
-      renderer.setSize(w, h, false);
-      labels.setSize(w, h);
-      Object.assign(goal, frame(view));
-      if (still) jump();
-    };
-    const sizeObserver = new ResizeObserver(resize);
-    sizeObserver.observe(this);
-    setView("all");
-    resize();
-    jump();
+    const bodies = [...nodes.values()].map((n) => n.body);
 
     let visible = false;
     let raf = 0;
     let last = 0;
-    let lastStatic = 0;
     let lastKey = 0;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
@@ -713,52 +734,24 @@ class InfraDiagram extends HTMLElement {
       last = now;
       clock += dt;
 
-      // The camera eases toward its view; the floors fade with it.
-      const ease = still ? 1 : 1 - Math.exp(-dt * 5);
-      camTarget.lerp(goal.target, ease);
-      camHalf += (goal.half - camHalf) * ease;
-      for (const f of FLOORS) {
-        const want = view === "all" || view === f.id ? 1 : 0.08;
-        const a = alpha.get(f.id)!;
-        if (Math.abs(want - a) > 0.002) setAlpha(f.id, a + (want - a) * ease);
-      }
-      for (const line of linkLines) {
-        const [a, b] = line.userData.floors as FloorId[];
-        const m = line.material as THREE.Material;
-        m.userData.base ??= m.opacity;
-        m.opacity = m.userData.base * Math.min(alpha.get(a)!, alpha.get(b)!);
-      }
-      const aspect = this.clientWidth / Math.max(this.clientHeight, 1);
-      camera.left = -camHalf * aspect;
-      camera.right = camHalf * aspect;
-      camera.top = camHalf;
-      camera.bottom = -camHalf;
-      camera.position.copy(camTarget).addScaledVector(LOOK, 120);
-      camera.lookAt(camTarget);
-      camera.updateProjectionMatrix();
-
-      // Hover: the node under the pointer lifts a little.
       ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(pickables, true)[0];
+      const hit = ray.intersectObjects(bodies, true)[0];
       let found: Node | undefined;
       if (hit) for (const n of nodes.values()) {
         let o: THREE.Object3D | null = hit.object;
         while (o && o !== n.body) o = o.parent;
-        if (o && (view === "all" || view === n.spec.floor)) { found = n; break; }
+        if (o) { found = n; break; }
       }
       if (found !== hovered) {
-        hovered?.label?.classList.remove("hot");
-        found?.label?.classList.add("hot");
+        hovered?.name.color.set(C.text);
+        found?.name.color.set(C.primary);
         hovered = found;
-        renderer.domElement.style.cursor = found ? "pointer" : "";
+        renderer.domElement.style.cursor = found && THINGS[found.id].repo ? "pointer" : "";
       }
 
       if (!still) {
-        while (queue.length) {
-          const i = queue.findIndex((q) => q.at <= clock);
-          if (i < 0) break;
+        for (let i = queue.findIndex((q) => q.at <= clock); i >= 0; i = queue.findIndex((q) => q.at <= clock))
           queue.splice(i, 1)[0].fn();
-        }
         for (let i = packets.length - 1; i >= 0; i--) {
           const p = packets[i];
           const t = (clock - p.start) / p.dur;
@@ -770,42 +763,33 @@ class InfraDiagram extends HTMLElement {
             continue;
           }
           const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-          p.curve.getPoint(p.back ? 1 - e : e, p.sprite.position).y += 0.25;
+          p.curve.getPoint(p.back ? 1 - e : e, p.sprite.position);
         }
       }
 
       for (const n of nodes.values()) {
-        n.lift += ((n === hovered ? 0.35 : 0) - n.lift) * (still ? 1 : 0.2);
+        n.lift += ((n === hovered ? 0.4 : 0) - n.lift) * (still ? 1 : 0.2);
         n.bob *= 0.9;
         n.body.position.y = n.lift + Math.sin(n.bob * Math.PI) * 0.35;
-        if (n.keyboard) {
-          const typing = n.typing > clock;
-          if (typing && now - lastKey > 60) {
-            lastKey = now;
-            const k = n.keyboard.keys[Math.floor(Math.random() * n.keyboard.keys.length)];
-            k.position.y = n.keyboard.rest - 0.07;
-            const s = screens.get(n.spec.id)!;
-            s.lines[s.lines.length - 1] += 0.06;
-            if (s.lines[s.lines.length - 1] > 0.9) s.lines.push(0);
-            if (s.lines.length > 6) s.lines.shift();
-            paint(s);
-          }
-          for (const k of n.keyboard.keys) k.position.y += (n.keyboard.rest - k.position.y) * 0.3;
+        if (!n.keyboard || !n.screen) continue;
+        if (n.screen.busy <= clock && !still) {
+          n.screen.spin += dt * 0.9;
+          paint(n.screen);
         }
-      }
-      if (now - lastStatic > 80) {
-        lastStatic = now;
-        for (const s of screens.values()) {
-          if (s.mode === "static") paint(s);
-          if (s.mode === "lights" && s.flash.some((f) => f > 0.01)) {
-            s.flash = s.flash.map((f) => f * 0.75);
-            paint(s);
-          }
+        if (n.typing > clock && now - lastKey > 60) {
+          lastKey = now;
+          const k = pick(n.keyboard.keys);
+          k.position.y = n.keyboard.rest - 0.07;
+          const s = n.screen;
+          s.lines[s.lines.length - 1] += 0.08;
+          if (s.lines[s.lines.length - 1] > 0.9) s.lines.push(0);
+          if (s.lines.length > 6) s.lines.shift();
+          paint(s);
         }
+        for (const k of n.keyboard.keys) k.position.y += (n.keyboard.rest - k.position.y) * 0.3;
       }
 
       renderer.render(scene, camera);
-      labels.render(scene, camera);
     };
     const visibility = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting === visible) return;
@@ -824,20 +808,18 @@ class InfraDiagram extends HTMLElement {
       renderer.domElement.removeEventListener("pointermove", move);
       renderer.domElement.removeEventListener("pointerleave", leave);
       renderer.domElement.removeEventListener("click", click);
+      links.remove();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         m.geometry?.dispose();
-        const mat = m.material as THREE.Material & { map?: THREE.Texture; emissiveMap?: THREE.Texture } | undefined;
+        const mat = m.material as (THREE.Material & { map?: THREE.Texture }) | undefined;
         mat?.map?.dispose();
-        mat?.emissiveMap?.dispose();
         mat?.dispose();
       });
       grain.dispose();
       glowTex.dispose();
       renderer.dispose();
       renderer.domElement.remove();
-      labels.domElement.remove();
-      views.remove();
     };
   }
 }
