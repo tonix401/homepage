@@ -1236,6 +1236,13 @@ gives crawlers what they need without it. None of it is written by hand:
   hidden. Anything that would fetch while the page loads is dropped: images
   become their alt text, and videos, styles and scripts go. Links between files
   are unlinked, since a file has no URL a crawler could follow.
+- **Tested on the real build:** `src/services/seo.integration.test.ts` builds
+  the site (about a second) into a temp folder and checks `dist` the way a
+  crawler reads it: one title of 30–60 characters, one description of
+  70–160, one canonical URL that `og:url` and `404.html` agree with, every
+  image and feed a tag names emitted at its declared size, and the robots
+  file, sitemap, feed and prerender consistent with them. A config change
+  that breaks one of those rules fails `npm test`, and so the deploy.
 
 ### RSS feed
 
