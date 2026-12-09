@@ -17,9 +17,9 @@ import { buildKeyboard, buildTv, plastic, plasticGrain, squircleBox, TV } from "
 
 /** One word per cell, back row first; "." is an empty cell. */
 const GRID = [
-  ".           jellyfin  .         immich     .",
-  "glance      .         keycloak  .          snapotter",
-  "pufferfish  .         mre       .          artex",
+  ".           immich    snapotter pufferfish cyberchef",
+  "jellyfin    keycloak  .         .          spiderfoot",
+  "glance      .         mre       .          artex",
   ".           nixbox    nixtop    phone      .",
 ];
 
@@ -35,6 +35,8 @@ const THINGS: Record<string, { name: string; kind: Kind; color?: string; repo?: 
   immich: { name: "Immich", kind: "container", color: "#e8625a", repo: "https://github.com/immich-app/immich" },
   snapotter: { name: "SnapOtter", kind: "container", color: "#e7a33e", repo: "https://github.com/snapotter-hq/SnapOtter" },
   glance: { name: "Glance", kind: "container", color: "#7c8aa0", repo: "https://github.com/glanceapp/glance" },
+  cyberchef: { name: "CyberChef", kind: "container", color: "#4f9d69", repo: "https://github.com/gchq/CyberChef" },
+  spiderfoot: { name: "SpiderFoot", kind: "container", color: "#3a7bd5", repo: "https://github.com/smicallef/spiderfoot" },
   pufferfish: { name: "pufferfish", kind: "container", color: "#f2c14e", repo: "https://github.com/tonix401/pufferfish" },
   artex: { name: "ARTEX", kind: "container", color: "#b9b9c0", repo: "https://github.com/yukiteruamano/artex" },
 };
@@ -44,13 +46,16 @@ const THINGS: Record<string, { name: string; kind: Kind; color?: string; repo?: 
  * The Simple Icons ones are one-colour paths, drawn white on the app's
  * colour; the others are the apps' own icons and keep their colours.
  */
-const LOGOS: Record<string, { src: string; mono: boolean }> = {
+const LOGOS: Record<string, { src: string; mono: boolean; tile?: boolean }> = {
   jellyfin: { src: "infra/jellyfin.svg", mono: true },
   immich: { src: "infra/immich.svg", mono: true },
   keycloak: { src: "infra/keycloak.svg", mono: true },
   glance: { src: "infra/glance.svg", mono: false },
   snapotter: { src: "infra/snapotter.ico", mono: false },
   artex: { src: "infra/artex.ico", mono: false },
+  // Coloured logos on a clear background: drawn on a white tile.
+  cyberchef: { src: "infra/cyberchef.png", mono: false, tile: true },
+  spiderfoot: { src: "infra/spiderfoot.png", mono: false, tile: true },
 };
 
 /**
@@ -75,6 +80,8 @@ const LINKS: [string, string][] = [
   ["phone", "mre"],
   ["mre", "keycloak"],
   ["mre", "pufferfish"],
+  ["mre", "cyberchef"],
+  ["mre", "spiderfoot"],
   ["mre", "artex"],
   ["keycloak", "jellyfin"],
   ["keycloak", "immich"],
@@ -92,7 +99,7 @@ const PHONE = "#3b5bdb";
 
 const DESCRIPTION =
   "Homelab diagram. On the tailnet: nixbox (desktop), nixtop (laptop) and a phone, all talking to mre, a mini PC. " +
-  "mre runs Docker: pufferfish and ARTEX, and behind Keycloak's login Jellyfin, Immich, SnapOtter and Glance.";
+  "mre runs Docker: pufferfish, CyberChef, SpiderFoot and ARTEX, and behind Keycloak's login Jellyfin, Immich, SnapOtter and Glance.";
 
 const STYLE = `
 infra-diagram { display: block; position: relative; container-type: inline-size; user-select: none; }
@@ -479,6 +486,10 @@ class InfraDiagram extends HTMLElement {
           m.fillStyle = "#fff";
           m.fillRect(0, 0, S, S);
           ctx.drawImage(mark, 0, 0);
+        } else if (spec.tile) {
+          ctx.fillStyle = WHITE;
+          ctx.fillRect(0, 0, S, S);
+          ctx.drawImage(img, 16, 16, S - 32, S - 32);
         } else ctx.drawImage(img, 0, 0, S, S);
         tex.needsUpdate = true;
       };
