@@ -31,6 +31,9 @@ score. `vitest.stryker.config.ts` leaves out `seo.integration.test.ts`: it
 builds with Vite's own copy of the modules, which the mutants never reach, so
 `seo.ts` and `rss.ts` score lower there than they are actually tested.
 
+`fileStore.ts` is tested against `fake-indexeddb`; each test re-imports the
+module for a fresh store, as a page load would.
+
 ## Architecture
 
 This is a React + Vite app that renders a read-only VSCode-like file viewer in the browser.
