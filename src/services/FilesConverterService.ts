@@ -42,6 +42,12 @@ export interface OpenFolderPluginOptions {
   menuItems?: MenuItem[];
   collapsedFolders?: string[];
   /**
+   * Folders whose entries are listed last sort prefix first, as the explorer
+   * shows their paths, e.g. "blog": the newest post can take the next number
+   * and still come out on top. Their subfolders keep the normal order.
+   */
+  reversedFolders?: string[];
+  /**
    * The file every window opens on when it is given none, as the explorer
    * shows its path (no sort prefixes), e.g. "README.md". Where the folder's
    * sort order puts it in the tree is unaffected. Unset, the first file.
@@ -292,10 +298,20 @@ export const DEFAULT_FOLDER_PATH = "./src/open_folder";
 
 /** The tree the app receives for these options, for the scripts that inspect it. */
 export function readConfiguredTree(options: OpenFolderPluginOptions): TreeNode[] {
-  return readTree(
-    resolve(options.folderPath ?? DEFAULT_FOLDER_PATH),
-    new Set((options.collapsedFolders ?? []).map(normalizeFolderPath)),
-  );
+  return readTree(resolve(options.folderPath ?? DEFAULT_FOLDER_PATH), folderSettings(options));
+}
+
+/** Which folders start collapsed and which list in reverse, by the paths the explorer shows. */
+export interface FolderSettings {
+  collapsed: ReadonlySet<string>;
+  reversed: ReadonlySet<string>;
+}
+
+function folderSettings(options: OpenFolderPluginOptions): FolderSettings {
+  return {
+    collapsed: new Set((options.collapsedFolders ?? []).map(normalizeFolderPath)),
+    reversed: new Set((options.reversedFolders ?? []).map(normalizeFolderPath)),
+  };
 }
 
 /**
@@ -328,13 +344,14 @@ export function commitDates(dirPath: string): Map<string, string> {
 
 export function readTree(
   dirPath: string,
-  collapsedFolders: ReadonlySet<string>,
+  folders: FolderSettings,
   prefix: string = "",
   dates: ReadonlyMap<string, string> = commitDates(dirPath),
 ): TreeNode[] {
   try {
     const entries = readdirSync(dirPath, { withFileTypes: true });
     entries.sort((a, b) => a.name.localeCompare(b.name));
+    if (folders.reversed.has(prefix)) entries.reverse();
     const nodes: TreeNode[] = [];
 
     for (const entry of entries) {
@@ -348,8 +365,8 @@ export function readTree(
         nodes.push({
           kind: "folder",
           name: folderName,
-          defaultOpen: explicitOpen ?? !collapsedFolders.has(folderPath),
-          children: readTree(fullPath, collapsedFolders, folderPath, dates),
+          defaultOpen: explicitOpen ?? !folders.collapsed.has(folderPath),
+          children: readTree(fullPath, folders, folderPath, dates),
         });
       } else {
         const displayName = stripSortPrefix(entry.name);
@@ -404,14 +421,11 @@ export function openFolderPlugin(
     faviconPath,
     activities = [],
     menuItems = [],
-    collapsedFolders = [],
     defaultFile,
     defaultTheme,
   } = options;
 
-  const collapsedFolderPaths = new Set(
-    collapsedFolders.map(normalizeFolderPath),
-  );
+  const folders = folderSettings(options);
 
   const filesModuleId = "virtual:open-folder-files";
   const langsModuleId = "virtual:open-folder-langs";
@@ -598,14 +612,16 @@ export function openFolderPlugin(
         );
       }
 
-      if (collapsedFolderPaths.size > 0) {
+      for (const [option, paths] of [
+        ["collapsedFolders", folders.collapsed],
+        ["reversedFolders", folders.reversed],
+      ] as const) {
+        if (paths.size === 0) continue;
         const existing = new Set(collectFolderPaths(absFolder));
-        const unknown = [...collapsedFolderPaths].filter(
-          (p) => !existing.has(p),
-        );
+        const unknown = [...paths].filter((p) => !existing.has(p));
         if (unknown.length > 0) {
           this.error(
-            `collapsedFolders lists folder(s) that do not exist:\n` +
+            `${option} lists folder(s) that do not exist:\n` +
               unknown.map((p) => `  ${p}`).join("\n") +
               "\n" +
               `  These entries have no effect.\n` +
@@ -692,7 +708,7 @@ export function openFolderPlugin(
         );
       }
 
-      const tree = readTree(absFolder, collapsedFolderPaths);
+      const tree = readTree(absFolder, folders);
 
       if (id === resolvedFilesId) {
         return `export default ${JSON.stringify(tree)};`;
@@ -757,7 +773,7 @@ export function openFolderPlugin(
     },
 
     transformIndexHtml(html) {
-      const tree = readTree(resolve(folderPath), collapsedFolderPaths);
+      const tree = readTree(resolve(folderPath), folders);
       const content = prerenderTree(tree, websiteTitle ?? rootFolderName);
       return transformHtml(html, websiteTitle, faviconPath).replace(
         '<div id="root"></div>',

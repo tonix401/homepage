@@ -175,6 +175,11 @@ sort prefixes — `"work experience"`, `"projects/demos"`) that start closed
 instead. A `co#`/`ex#` prefix on the folder name is more specific and overrides
 the option. Selecting a file still expands its ancestors.
 
+`reversedFolders` takes the same kind of paths and lists those folders'
+entries in reverse, highest sort prefix first (`"blog"` and `"projects"`
+here), so a new post takes the next number and still comes out on top. Only
+that folder's own entries flip; its subfolders keep the normal order.
+
 Which file a window opens on when it has none is the `defaultFile` option,
 exported from `virtual:open-folder-config` (`"README.md"` here). It picks the
 page, not the order: the README sorts last in the tree with `99#` and still
@@ -183,7 +188,7 @@ is the first file in the tree. `findDefaultFile` in `src/utils/files.ts` takes
 the path as an argument, so it and `pageName` stay pure.
 
 **Broken links fail the build.** The plugin checks every path the config names
-(`defaultFile`, a menu item's `file`, `collapsedFolders`) and every link inside
+(`defaultFile`, a menu item's `file`, `collapsedFolders`, `reversedFolders`) and every link inside
 the pages, and a miss is an error, not a warning. `findBrokenLinks`
 (`src/services/linkCheck.ts`, pure) resolves each `href` in `.md` and `.html`
 files and each markdown `[text](path)` link exactly as the viewer does on click

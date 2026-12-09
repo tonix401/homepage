@@ -6,6 +6,7 @@ import {
   collectFolderPaths,
   collectMdCodeFenceLangs,
   normalizeFolderPath,
+  readTree,
 } from "./FilesConverterService";
 
 describe("collectMdCodeFenceLangs", () => {
@@ -125,5 +126,29 @@ describe("collectFolderPaths", () => {
 
   it("returns nothing for a missing directory", () => {
     expect(collectFolderPaths(join(fixture, "nope"))).toEqual([]);
+  });
+});
+
+describe("readTree's reversed folders", () => {
+  const root = mkdtempSync(join(tmpdir(), "reversed-"));
+  mkdirSync(join(root, "10#blog/01#old"), { recursive: true });
+  writeFileSync(join(root, "00#README.md"), "");
+  writeFileSync(join(root, "10#blog/00#first.md"), "");
+  writeFileSync(join(root, "10#blog/02#second.md"), "");
+  writeFileSync(join(root, "10#blog/01#old/00#a.md"), "");
+  writeFileSync(join(root, "10#blog/01#old/01#b.md"), "");
+  const names = (nodes: ReturnType<typeof readTree>): string[] => nodes.map((n) => n.name);
+  const tree = readTree(root, { collapsed: new Set(), reversed: new Set(["blog"]) }, "", new Map());
+  const blog = tree.find((n) => n.name === "blog");
+  const blogChildren = blog?.kind === "folder" ? blog.children : [];
+
+  it("lists a reversed folder's entries highest prefix first", () => {
+    expect(names(blogChildren)).toEqual(["second.md", "old", "first.md"]);
+  });
+
+  it("keeps the normal order elsewhere, subfolders included", () => {
+    expect(names(tree)).toEqual(["README.md", "blog"]);
+    const old = blogChildren.find((n) => n.name === "old");
+    expect(old?.kind === "folder" ? names(old.children) : []).toEqual(["a.md", "b.md"]);
   });
 });
