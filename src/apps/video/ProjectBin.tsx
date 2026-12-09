@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { type TreeNode } from "../../services/types";
+import { defaultOpenFolders } from "../../utils/files";
 import { type Clip, type Timeline, formatTimecode } from "../../utils/timeline";
 import { Icon } from "../../components/Icon";
 
@@ -19,18 +20,6 @@ const icons = {
   star: "M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4l-5.5 2.9 1-6.2L3 9.7l6.2-.9z",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M21 21l-5-5",
 };
-
-/** Every folder the tree marks as starting open, by path. */
-function defaultOpenFolders(nodes: TreeNode[], prefix = ""): Set<string> {
-  const open = new Set<string>();
-  for (const node of nodes) {
-    if (node.kind !== "folder") continue;
-    const path = prefix ? `${prefix}/${node.name}` : node.name;
-    if (node.defaultOpen !== false) open.add(path);
-    for (const child of defaultOpenFolders(node.children, path)) open.add(child);
-  }
-  return open;
-}
 
 /** Does anything in this subtree match the filter? */
 function hasMatch(node: TreeNode, filter: string): boolean {

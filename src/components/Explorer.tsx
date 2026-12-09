@@ -5,6 +5,7 @@ import {
   type FolderNode,
   type TreeNode,
 } from "../services/types";
+import { defaultOpenFolders } from "../utils/files";
 import { SetiIcon } from "./SetiIcon";
 import { rootFolderName } from "virtual:open-folder-config";
 import chevronRightIcon from "@vscode/codicons/src/icons/chevron-right.svg";
@@ -13,22 +14,6 @@ interface ExplorerProps {
   nodes: TreeNode[];
   selectedFile: FileNode | null;
   onSelect: (file: FileNode) => void;
-}
-
-function collectOpenFolderPaths(
-  nodes: TreeNode[],
-  prefix: string,
-  out: Set<string>,
-) {
-  for (const node of nodes) {
-    if (node.kind === "folder") {
-      const path = prefix ? `${prefix}/${node.name}` : node.name;
-      if (node.defaultOpen !== false) {
-        out.add(path);
-      }
-      collectOpenFolderPaths(node.children, path, out);
-    }
-  }
 }
 
 /** `open` plus every folder above `file`, or `open` itself if none is new. */
@@ -41,9 +26,7 @@ function withAncestors(open: Set<string>, file: FileNode | null): Set<string> {
 
 export function Explorer({ nodes, selectedFile, onSelect }: ExplorerProps) {
   const [openFolders, setOpenFolders] = useState<Set<string>>(() => {
-    const paths = new Set(["__root__"]);
-    collectOpenFolderPaths(nodes, "", paths);
-    return withAncestors(paths, selectedFile);
+    return withAncestors(new Set(["__root__", ...defaultOpenFolders(nodes)]), selectedFile);
   });
 
   // Selecting a file expands its folders. Adjusted during render rather than

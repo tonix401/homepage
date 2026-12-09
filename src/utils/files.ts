@@ -37,6 +37,18 @@ export function findFileByPath(nodes: TreeNode[], path: string): FileNode | null
   return null;
 }
 
+/** Every folder the tree marks as starting open, by path. */
+export function defaultOpenFolders(nodes: TreeNode[], prefix = ""): Set<string> {
+  const open = new Set<string>();
+  for (const node of nodes) {
+    if (node.kind !== "folder") continue;
+    const path = prefix ? `${prefix}/${node.name}` : node.name;
+    if (node.defaultOpen !== false) open.add(path);
+    for (const child of defaultOpenFolders(node.children, path)) open.add(child);
+  }
+  return open;
+}
+
 /**
  * The name of the page a window with this payload is showing, for its title.
  *

@@ -15,7 +15,7 @@ import { useMemo, useState } from "react";
 import "./Notes.css";
 import { defaultFile, rootFolderName } from "virtual:open-folder-config";
 import { type FileNode, type TreeNode } from "../../services/types";
-import { findFileByPath, findDefaultFile, resolvePath } from "../../utils/files";
+import { defaultOpenFolders, findFileByPath, findDefaultFile, resolvePath } from "../../utils/files";
 import { useTree } from "../../utils/fileStore";
 import { buildGraph, noteName } from "../../utils/graph";
 import { isPhone } from "../../utils/phone";
@@ -31,18 +31,6 @@ const icons = {
   graph: "M8 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M20 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M13 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0M8 6.8l8-.6M6.8 8.9l3.4 7.2M17 7.7l-5 8.6",
   chevron: "M9 6l6 6-6 6",
 };
-
-/** Every folder the tree marks as starting open, by path. */
-function defaultOpenFolders(nodes: TreeNode[], prefix = ""): Set<string> {
-  const open = new Set<string>();
-  for (const node of nodes) {
-    if (node.kind !== "folder") continue;
-    const path = prefix ? `${prefix}/${node.name}` : node.name;
-    if (node.defaultOpen !== false) open.add(path);
-    for (const child of defaultOpenFolders(node.children, path)) open.add(child);
-  }
-  return open;
-}
 
 /** `projects/demos/a.md` -> `["projects", "projects/demos"]`. */
 function ancestorsOf(path: string): string[] {

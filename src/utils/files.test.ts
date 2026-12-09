@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { type FileNode, type TreeNode } from "../services/types";
-import { findDefaultFile, pageName } from "./files";
+import { defaultOpenFolders, findDefaultFile, pageName } from "./files";
 
 function file(path: string): FileNode {
   return { kind: "file", name: path.split("/").pop()!, path, type: "md", content: "" };
@@ -45,5 +45,22 @@ describe("findDefaultFile", () => {
 
   it("is null for an empty tree", () => {
     expect(findDefaultFile([], "README.md")).toBeNull();
+  });
+});
+
+describe("defaultOpenFolders", () => {
+  it("lists every folder not marked closed, by path, closed folders' children included", () => {
+    const nested: TreeNode[] = [
+      file("README.md"),
+      {
+        kind: "folder",
+        name: "projects",
+        children: [
+          { kind: "folder", name: "demos", defaultOpen: false, children: [{ kind: "folder", name: "old", children: [] }] },
+          { kind: "folder", name: "live", defaultOpen: true, children: [] },
+        ],
+      },
+    ];
+    expect([...defaultOpenFolders(nested)]).toEqual(["projects", "projects/demos/old", "projects/live"]);
   });
 });
