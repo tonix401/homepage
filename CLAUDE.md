@@ -17,6 +17,7 @@ npm run tree       # print the open folder as the app receives it; -- --json for
 npm run links      # links per page: internal and not found by default; -- -a all, -e external, -c color, -h help
                    # flags go after `--` (npm takes `--color`, `-a`, `-h` for itself), or run ./scripts/show-links.ts -c directly
                    # on a simple terminal (TERM=dumb, no UTF-8, a pipe) the scripts print plain ASCII, no links or colour: scripts/terminal.ts
+npm run check:links # every link: internal ones as the build checks them, external ones fetched (404/410 fail); -- -i internal only
 npm test           # Vitest (single run); npm run test:watch to watch
 ```
 
@@ -192,6 +193,15 @@ file: from `skills/software.md` the projects are `../projects/…`. Another site
 `mailto:`, `#` anchors, absolute paths, images and anything in code are not
 checked. Plugin code imports with `.ts` extensions (Vite's native config
 loader), including the shared `utils/files.ts` it pulls in.
+
+**External links are checked by `npm run check:links`** (`scripts/check-links.ts`),
+not by the build: it fetches every http(s) link in the pages and the homelab
+diagram's `repo:` links. A 404 or 410, confirmed by a second try, fails it; a
+timeout, 403, 429 or 5xx only warns, since that is usually the site having a bad
+day. The Links workflow (`.github/workflows/links.yml`) runs it on every push and
+pull request and every Monday, because other sites break without a commit here.
+When a repo goes private or away, drop the link and keep the name rather than
+pointing at a fork that isn't the one meant.
 
 ### Desktop state
 
@@ -1209,6 +1219,35 @@ gives crawlers what they need without it. None of it is written by hand:
   hidden. Anything that would fetch while the page loads is dropped: images
   become their alt text, and videos, styles and scripts go. Links between files
   are unlinked, since a file has no URL a crawler could follow.
+
+### RSS feed
+
+`rssPlugin` (`src/services/rss.ts`) emits `rss.xml` from the `blog` folder
+(`rss` in `vscode_website.config.ts`). A post has no frontmatter: its title is
+the first `# heading`, its date the last commit, and its description
+`summaryOf`'s guess, the first block that isn't a heading, with markdown marks
+stripped and cut at 280 characters. The guess knows nothing about HTML, so a
+post that opens with `<style>` or `<br>` gets that as its description (as of
+2026-12-09 the Software, Also Try and Buttons posts do). Start a post with a
+prose paragraph, or teach `summaryOf` to skip HTML blocks.
+
+### Homelab diagram (`src/components/infra-diagram.ts`)
+
+`<infra-diagram>` is a custom element (registered in `main.tsx`) that draws the
+homelab as a three.js scene: things on a grid, Docker and tailnet plates,
+arrows, and scripted scenes of little 3D packets; under it a legend of the
+containers. three is imported on first use, so it stays out of the main
+bundle. Its models share `tv-model.ts` with `<tv-card>`. Changing the layout
+is editing the tables at the top of the file (`GRID`, `THINGS` with `repo` and
+`about`, `LOGOS`, `ZONES`, `LINKS`, `SCENES`); logos live in `public/infra/`.
+It renders at 30 fps only while on screen and not paused, hit-tests the
+pointer only when it moves, and holds still under reduced motion. The legend's
+pictures are the container models rendered once into images. How it works,
+how to reuse it elsewhere and what bit while building it: the skill
+`skills/software-development/3d-infra-diagram/SKILL.md` in the pufferfish
+knowledge base, with the code. Test it in a real browser, and after an edit
+`location.reload()`: navigating to the same hash URL keeps the old scene
+running.
 
 ### Build output
 
