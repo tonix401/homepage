@@ -6,13 +6,13 @@
  * can show the same page without inheriting the tab bar and breadcrumb.
  */
 
-import { useState, useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { useState, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from "react";
 import type { ThemedToken } from "shiki";
 import { type FileNode } from "../services/types";
 import { highlighterReady, langFromType } from "../services/highlighter";
 import { langHintToFileType } from "../utils/fileTypes";
 import { isSafeRelativeHref } from "../utils/files";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 
@@ -129,6 +129,13 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   );
 }
 
+/** A fenced block with a language is highlighted; inline code stays as it is. */
+function MarkdownCode({ className, children, ...props }: React.ComponentProps<"code">) {
+  const match = /language-(\w+)/.exec(className ?? "");
+  if (match) return <CodeBlock lang={match[1]} code={String(children)} />;
+  return <code className={className} {...props}>{children}</code>;
+}
+
 function tokenStyle(token: ThemedToken): React.CSSProperties {
   const style: React.CSSProperties = {};
   if (token.color) style.color = token.color;
@@ -173,6 +180,34 @@ export function FileView({ file, mode, onNavigate, resolveFile, onScrollFraction
       pendingSeek.current = null;
     }
   };
+
+  // ReactMarkdown renders each entry here as a component, so a new function
+  // is a new component type: every render would rebuild every code block,
+  // which comes back unhighlighted until Shiki colours it again. They are
+  // made once, and the link reads the current `onNavigate` from a ref.
+  const navigateRef = useRef(onNavigate);
+  useLayoutEffect(() => {
+    navigateRef.current = onNavigate;
+  });
+  const markdownComponents = useMemo<Components>(
+    () => ({
+      a({ href, children, ...props }) {
+        const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+          const navigate = navigateRef.current;
+          if (!navigate || !href || !isSafeRelativeHref(href)) return;
+          e.preventDefault();
+          navigate(href);
+        };
+        return (
+          <a href={href} onClick={handleClick} {...props}>
+            {children}
+          </a>
+        );
+      },
+      code: MarkdownCode,
+    }),
+    [],
+  );
 
   const handleScroll = onScrollFraction
     ? (e: React.UIEvent<HTMLDivElement>) => onScrollFraction(scrollFraction(e.currentTarget))
@@ -242,27 +277,7 @@ export function FileView({ file, mode, onNavigate, resolveFile, onScrollFraction
             // A visitor's own file came from anywhere, so its markdown is
             // only markdown: no raw HTML of a stranger's in the page.
             rehypePlugins={file.added ? [] : [rehypeRaw]}
-            components={{
-              a({ href, children, ...props }) {
-                const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-                  if (!onNavigate || !href || !isSafeRelativeHref(href)) return;
-                  e.preventDefault();
-                  onNavigate(href);
-                };
-                return (
-                  <a href={href} onClick={handleClick} {...props}>
-                    {children}
-                  </a>
-                );
-              },
-              code({ className, children, ...props }) {
-                const match = /language-(\w+)/.exec(className ?? "");
-                if (match) {
-                  return <CodeBlock lang={match[1]} code={String(children)} />;
-                }
-                return <code className={className} {...props}>{children}</code>;
-              },
-            }}
+            components={markdownComponents}
           >
             {file.content}
           </ReactMarkdown>
