@@ -8,20 +8,13 @@
  * and none of that is worth an error: the choice just falls back to its default.
  */
 
-/** `null` where storage is unavailable. */
-function storage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+import { webStorage } from "../utils/storage";
 
 export function readPreference<T extends string>(
   key: string,
   isValid: (value: unknown) => value is T,
   fallback: T,
-  store: Storage | null = storage(),
+  store: Storage | null = webStorage("localStorage"),
 ): T {
   try {
     const stored = store?.getItem(key);
@@ -31,7 +24,7 @@ export function readPreference<T extends string>(
   }
 }
 
-export function writePreference(key: string, value: string, store: Storage | null = storage()): void {
+export function writePreference(key: string, value: string, store: Storage | null = webStorage("localStorage")): void {
   try {
     store?.setItem(key, value);
   } catch {

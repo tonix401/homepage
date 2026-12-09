@@ -7,18 +7,12 @@
  * its own. That is the same lifetime as the desktop layout (`session.ts`).
  */
 
+import { webStorage } from "./storage";
+
 export const START_KEY = "homepage.started";
 
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 /** Records now as the start, unless this tab already has one. */
-export function recordSessionStart(store: Storage | null = storage(), now = Date.now()): void {
+export function recordSessionStart(store: Storage | null = webStorage("sessionStorage"), now = Date.now()): void {
   try {
     if (!store || isStart(store.getItem(START_KEY))) return;
     store.setItem(START_KEY, String(now));
@@ -32,7 +26,7 @@ export function recordSessionStart(store: Storage | null = storage(), now = Date
  * cleared by hand — this page load is the start, which is what a plain
  * `performance.now()` uptime would have said anyway.
  */
-export function sessionStart(store: Storage | null = storage()): number {
+export function sessionStart(store: Storage | null = webStorage("sessionStorage")): number {
   try {
     const stored = store?.getItem(START_KEY) ?? null;
     if (isStart(stored)) return Number(stored);

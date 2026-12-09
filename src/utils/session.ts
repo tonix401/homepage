@@ -18,6 +18,7 @@
  */
 
 import { isAppId } from "../apps/ids";
+import { webStorage } from "./storage";
 import {
   DEFAULT_LANGUAGE,
   DEFAULT_WORKSPACE,
@@ -39,18 +40,6 @@ export const STORED_VERSION = 2;
 
 interface StoredDesktop extends Desktop {
   v: number;
-}
-
-/**
- * Safari's private mode throws on *reaching* `sessionStorage`, not only on
- * writing to it, so even the lookup is guarded.
- */
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -123,7 +112,7 @@ export function parseDesktop(raw: string | null): Desktop | null {
   });
 }
 
-export function loadDesktop(store: Storage | null = storage()): Desktop | null {
+export function loadDesktop(store: Storage | null = webStorage("sessionStorage")): Desktop | null {
   if (!store) return null;
   try {
     return parseDesktop(store.getItem(SESSION_KEY));
@@ -132,7 +121,7 @@ export function loadDesktop(store: Storage | null = storage()): Desktop | null {
   }
 }
 
-export function saveDesktop(desktop: Desktop, store: Storage | null = storage()): void {
+export function saveDesktop(desktop: Desktop, store: Storage | null = webStorage("sessionStorage")): void {
   if (!store) return;
   try {
     store.setItem(SESSION_KEY, JSON.stringify({ v: STORED_VERSION, ...desktop }));
