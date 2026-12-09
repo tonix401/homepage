@@ -104,6 +104,9 @@ const DESCRIPTION =
 const STYLE = `
 infra-diagram { display: block; position: relative; container-type: inline-size; user-select: none; }
 infra-diagram canvas { display: block; width: 100%; height: 100%; }
+infra-diagram .playback { position: absolute; right: 6px; bottom: 6px; padding: 8px; border: 0; border-radius: 50%; background: transparent; color: var(--theme-on-surface, #e3e1e9); opacity: 0.55; cursor: pointer; line-height: 0; transition: background 0.15s, opacity 0.15s; }
+infra-diagram .playback:hover, infra-diagram .playback:focus-visible { opacity: 1; background: rgb(255 255 255 / 0.12); }
+infra-diagram .playback .codicon { font-size: 30px; }
 infra-diagram .links { position: absolute; margin: 0; padding: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 `;
 
@@ -872,6 +875,7 @@ class InfraDiagram extends HTMLElement {
     camera.position.copy(target).addScaledVector(LOOK, 120);
     camera.lookAt(target);
 
+    let paused = false;
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = this;
       if (!w || !h) return;
@@ -882,6 +886,8 @@ class InfraDiagram extends HTMLElement {
       camera.top = half;
       camera.bottom = -half;
       camera.updateProjectionMatrix();
+      // Resizing clears the canvas; while paused nothing else redraws it.
+      if (paused) renderer.render(scene, camera);
     };
     const sizeObserver = new ResizeObserver(resize);
     sizeObserver.observe(this);
@@ -984,15 +990,38 @@ class InfraDiagram extends HTMLElement {
 
       renderer.render(scene, camera);
     };
+    // The loop runs while the diagram is on screen and not paused.
+    const run = () => {
+      cancelAnimationFrame(raf);
+      if (!visible || paused) return;
+      last = due = 0;
+      raf = requestAnimationFrame(draw);
+    };
     const visibility = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting === visible) return;
       visible = entry.isIntersecting;
-      if (visible) {
-        last = due = 0;
-        raf = requestAnimationFrame(draw);
-      } else cancelAnimationFrame(raf);
+      run();
     });
     visibility.observe(this);
+
+    // Play/pause: just the symbol, floating in the bottom right corner.
+    // Paused, the loop stops entirely, as it does off screen.
+    const playback = Object.assign(document.createElement("button"), { type: "button", className: "playback" });
+    const icon = playback.appendChild(document.createElement("i"));
+    icon.setAttribute("aria-hidden", "true");
+    const showPlayback = () => {
+      icon.className = `codicon codicon-${paused ? "play" : "debug-pause"}`;
+      playback.setAttribute("aria-label", paused ? "Play the animation" : "Pause the animation");
+    };
+    const toggle = () => {
+      paused = !paused;
+      showPlayback();
+      run();
+    };
+    playback.addEventListener("click", toggle);
+    showPlayback();
+    // Under reduced motion nothing plays, so there is nothing to pause.
+    if (!still) this.appendChild(playback);
 
     this.stop = () => {
       cancelAnimationFrame(raf);
@@ -1001,6 +1030,8 @@ class InfraDiagram extends HTMLElement {
       renderer.domElement.removeEventListener("pointermove", move);
       renderer.domElement.removeEventListener("pointerleave", leave);
       renderer.domElement.removeEventListener("click", click);
+      playback.removeEventListener("click", toggle);
+      playback.remove();
       links.remove();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
