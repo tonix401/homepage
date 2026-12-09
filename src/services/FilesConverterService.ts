@@ -293,6 +293,15 @@ function findInvalidFolderStatePrefixOrder(
   return results;
 }
 
+function folderStatePrefixError(invalid: string[]): string {
+  return (
+    `Folder state prefixes must come after the numeric sort prefix, if present.\n` +
+    `  Use "001#co#folder" or "001#ex#folder" (or omit the number).\n` +
+    `  Invalid folder names:\n` +
+    invalid.map((p) => `  ${p}`).join("\n")
+  );
+}
+
 /** Where the plugin reads from when `folderPath` is not set. */
 export const DEFAULT_FOLDER_PATH = "./src/open_folder";
 
@@ -434,10 +443,17 @@ export function openFolderPlugin(
   const resolvedLangsId = "\0" + langsModuleId;
   const resolvedConfigId = "\0" + configModuleId;
 
+  // Read once and kept until the watcher sees the folder change: the files
+  // and langs modules and the prerendered page all come from the same read,
+  // each of which walks the folder and runs `git log`.
+  let cachedTree: TreeNode[] | undefined;
+  const currentTree = () => (cachedTree ??= readTree(resolve(folderPath), folders));
+
   return {
     name: "vite-plugin-open-folder",
 
     buildStart() {
+      cachedTree = undefined;
       const absFolder = resolve(folderPath);
 
       if (!existsSync(absFolder)) {
@@ -677,12 +693,7 @@ export function openFolderPlugin(
 
       const invalidFolderState = findInvalidFolderStatePrefixOrder(absFolder);
       if (invalidFolderState.length > 0) {
-        this.error(
-          `Folder state prefixes must come after the numeric sort prefix, if present.\n` +
-            `  Use "001#co#folder" or "001#ex#folder" (or omit the number).\n` +
-            `  Invalid folder names:\n` +
-            invalidFolderState.map((p) => `  ${p}`).join("\n"),
-        );
+        this.error(folderStatePrefixError(invalidFolderState));
       }
     },
 
@@ -697,51 +708,45 @@ export function openFolderPlugin(
     load: {
       filter: { id: /^\0virtual:open-folder-(files|langs|config)$/ },
       handler(id) {
-      const absFolder = resolve(folderPath);
-      const invalidFolderState = findInvalidFolderStatePrefixOrder(absFolder);
-      if (invalidFolderState.length > 0) {
-        throw new Error(
-          `Folder state prefixes must come after the numeric sort prefix, if present.\n` +
-            `  Use "001#co#folder" or "001#ex#folder" (or omit the number).\n` +
-            `  Invalid folder names:\n` +
-            invalidFolderState.map((p) => `  ${p}`).join("\n"),
-        );
-      }
+        // buildStart checked this once; in the dev server a folder renamed
+        // since then reaches only this.
+        const invalidFolderState = findInvalidFolderStatePrefixOrder(resolve(folderPath));
+        if (invalidFolderState.length > 0) {
+          throw new Error(folderStatePrefixError(invalidFolderState));
+        }
 
-      const tree = readTree(absFolder, folders);
+        if (id === resolvedFilesId) {
+          return `export default ${JSON.stringify(currentTree())};`;
+        }
 
-      if (id === resolvedFilesId) {
-        return `export default ${JSON.stringify(tree)};`;
-      }
+        if (id === resolvedLangsId) {
+          const types = collectFileTypes(currentTree());
+          const pkgs = [...new Set(
+            [...types]
+              .map((t) => fileTypeToShikiLang[t])
+              .filter((p): p is string => p !== undefined),
+          )];
+          const imports = pkgs
+            .map((pkg) => `  import(${JSON.stringify(pkg)})`)
+            .join(",\n");
+          return `export default [\n${imports}\n];`;
+        }
 
-      if (id === resolvedLangsId) {
-        const types = collectFileTypes(tree);
-        const pkgs = [...new Set(
-          [...types]
-            .map((t) => fileTypeToShikiLang[t])
-            .filter((p): p is string => p !== undefined),
-        )];
-        const imports = pkgs
-          .map((pkg) => `  import(${JSON.stringify(pkg)})`)
-          .join(",\n");
-        return `export default [\n${imports}\n];`;
-      }
-
-      if (id === resolvedConfigId) {
-        const resolvedSearchBarText = resolveConfigSearchBarText(
-          searchBarText,
-          rootFolderName,
-          websiteTitle,
-        );
-        return [
-          `export const searchBarText = ${JSON.stringify(resolvedSearchBarText)};`,
-          `export const rootFolderName = ${JSON.stringify(rootFolderName)};`,
-          `export const activities = ${JSON.stringify(activities.map((a) => resolveActivityText(a, process.cwd())))};`,
-          `export const menuItems = ${JSON.stringify(menuItems)};`,
-          `export const defaultFile = ${JSON.stringify(defaultFile ?? null)};`,
-          `export const defaultTheme = ${JSON.stringify(defaultTheme ?? null)};`,
-        ].join("\n");
-      }
+        if (id === resolvedConfigId) {
+          const resolvedSearchBarText = resolveConfigSearchBarText(
+            searchBarText,
+            rootFolderName,
+            websiteTitle,
+          );
+          return [
+            `export const searchBarText = ${JSON.stringify(resolvedSearchBarText)};`,
+            `export const rootFolderName = ${JSON.stringify(rootFolderName)};`,
+            `export const activities = ${JSON.stringify(activities.map((a) => resolveActivityText(a, process.cwd())))};`,
+            `export const menuItems = ${JSON.stringify(menuItems)};`,
+            `export const defaultFile = ${JSON.stringify(defaultFile ?? null)};`,
+            `export const defaultTheme = ${JSON.stringify(defaultTheme ?? null)};`,
+          ].join("\n");
+        }
       },
     },
 
@@ -758,6 +763,7 @@ export function openFolderPlugin(
         const inFolder = changedPath.startsWith(absFolder);
         const isTextFile = absTextFiles.includes(changedPath);
         if (!inFolder && !isTextFile) return;
+        if (inFolder) cachedTree = undefined;
 
         const ids = inFolder
           ? [resolvedFilesId, resolvedLangsId, resolvedConfigId]
@@ -773,8 +779,7 @@ export function openFolderPlugin(
     },
 
     transformIndexHtml(html) {
-      const tree = readTree(resolve(folderPath), folders);
-      const content = prerenderTree(tree, websiteTitle ?? rootFolderName);
+      const content = prerenderTree(currentTree(), websiteTitle ?? rootFolderName);
       return transformHtml(html, websiteTitle, faviconPath).replace(
         '<div id="root"></div>',
         `<div id="root">${content}</div>`,
