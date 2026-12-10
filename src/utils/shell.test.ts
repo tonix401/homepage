@@ -452,6 +452,16 @@ describe("help, featured commands", () => {
   });
 });
 
+describe("help, hidden commands", () => {
+  it("leaves them out, and out of the name column's width", () => {
+    const rows = help([
+      { name: "ls", summary: "list files", section: "Files" },
+      { name: "steamlocomotive", summary: "choo", section: "Files", hidden: true },
+    ]);
+    expect(text(rows).slice(0, 2)).toEqual(["Files:", "  ls  list files"]);
+  });
+});
+
 describe("help", () => {
   it("groups the commands by section, in the sections' order, sorted by name", () => {
     const out = text(

@@ -53,6 +53,7 @@ export const AWARDS: readonly Award[] = [
   { id: "shuttle",       name: "Fast forward",   description: "Run Kdenlive at 16x speed",               hint: "Whoa there, not so fast",         stars: 2, secret: true },
   { id: "upload",        name: "IO",             description: "Upload a file with curl",                 hint: "That's not mine",                 stars: 2, secret: true },
   { id: "spin",          name: "Ctrl R???",      description: "Turn an image 360 in imv",                hint: "You spin me right round",         stars: 3, secret: true },
+  { id: "sl",            name: "Typo",           description: "Run sl instead of ls",                    hint: "Choo choo",                       stars: 3, secret: true },
   { id: "night-owl",     name: "Night owl",      description: "Visit between 0:00 and 4:00",             hint: "Wrong time, right place",         stars: 3, secret: true },
   { id: "completionist", name: "Completionist",  description: "Earn all other awards",                                                            stars: 3, secret: false },
 ];

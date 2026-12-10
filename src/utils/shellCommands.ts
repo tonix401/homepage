@@ -425,6 +425,8 @@ export interface CommandInfo {
   section: Section;
   /** Marked with a `*` and set in bold in `help`: the commands worth trying first. */
   featured?: boolean;
+  /** Left out of `help`, Tab completion and the Nerd award: an easter egg like `sl`. */
+  hidden?: boolean;
 }
 
 /**
@@ -433,8 +435,9 @@ export interface CommandInfo {
  * name in each, the summaries lined up across all of them.
  */
 export function help(commands: readonly CommandInfo[]): Line[] {
-  const width = Math.max(...commands.map((c) => c.name.length));
-  const sorted = [...commands].sort((a, b) => a.name.localeCompare(b.name));
+  const listed = commands.filter((c) => !c.hidden);
+  const width = Math.max(...listed.map((c) => c.name.length));
+  const sorted = [...listed].sort((a, b) => a.name.localeCompare(b.name));
   const row = (c: CommandInfo): Line => [
     { text: c.featured ? "* " : "  ", tone: "primary", bold: c.featured },
     { text: c.name.padEnd(width), tone: "primary", bold: c.featured },

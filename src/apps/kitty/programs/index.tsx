@@ -47,6 +47,7 @@ import { curl, printed } from "./download";
 import { Donut } from "./donut";
 import { Fastfetch } from "./fastfetch";
 import { JiziScreen } from "./jizi";
+import { SlScreen } from "./sl";
 import { MANUALS } from "./manuals";
 import { type Program } from "./types";
 
@@ -440,6 +441,15 @@ export const PROGRAMS: readonly Program[] = [
     },
   },
   {
+    name: "sl",
+    hidden: true,
+    summary: "a steam locomotive, for when you meant ls",
+    section: "Viewing",
+    Screen: SlScreen,
+    // A train that was passing when the page reloaded has gone.
+    normalizeArgs: () => null,
+  },
+  {
     name: "jizi",
     aliases: ["yazi", "ranger"],
     summary: "a yazi-style file manager",
@@ -471,4 +481,7 @@ export function findProgram(name: string): Program | undefined {
 }
 
 /** Every name a command can be typed as, for Tab. */
-export const COMMAND_NAMES: readonly string[] = PROGRAMS.flatMap((p) => [p.name, ...(p.aliases ?? [])]);
+export const COMMAND_NAMES: readonly string[] = PROGRAMS.filter((p) => !p.hidden).flatMap((p) => [
+  p.name,
+  ...(p.aliases ?? []),
+]);

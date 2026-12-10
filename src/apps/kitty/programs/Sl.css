@@ -1,0 +1,34 @@
+/*
+ * sl: a character grid filling the window, in the theme's primary and the
+ * terminal's own face. The hidden cell measures one character, so the grid
+ * has as many columns and lines as fit.
+ */
+.sl {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  overflow: hidden;
+}
+
+.sl-screen,
+.sl-cell {
+  margin: 0;
+  color: var(--term-fg);
+  font: inherit;
+  line-height: 1.1;
+  white-space: pre;
+  font-variant-ligatures: none;
+  user-select: none;
+}
+
+.sl-screen {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sl-cell {
+  position: absolute;
+  visibility: hidden;
+}

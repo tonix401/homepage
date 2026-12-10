@@ -162,6 +162,14 @@ export const MANUALS: Readonly<Record<string, Manual>> = {
     synopsis: ["donut"],
     description: ["Prints a spinning ASCII donut. It turns while it is on screen."],
   },
+  sl: {
+    synopsis: ["sl"],
+    description: [
+      "A steam locomotive drives across the screen.",
+      "It cures the habit of typing sl for ls.",
+      "The train is Toyoda Masashi's sl (1993).",
+    ],
+  },
   jizi: {
     synopsis: ["jizi [path]"],
     description: ["A file manager of three panes: the parent, the folder, a preview.", "Starts in the working folder, or on <path>."],
