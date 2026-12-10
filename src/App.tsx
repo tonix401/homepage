@@ -258,6 +258,7 @@ function App() {
                 `[data-window-id="${window.id}"]`,
               );
               closing.current = node ? snapshotWindow(node) : null;
+              see("closed", window.app);
               setDesktop((current) => closeWindow(current, window.id));
             },
             toggleFullscreen: () =>

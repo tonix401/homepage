@@ -1,6 +1,6 @@
 /**
  * Awards: trophies for exploring the site, the way a game hands out
- * achievements. Some are progress (every page, every command, every theme),
+ * achievements. Some are progress (every app closed, every command, every theme),
  * counted against a goal; the rest are secrets, shown by name with a hint
  * until they are found.
  *
@@ -10,8 +10,11 @@
  * tree or the kitty programs, and the tests can make up their own.
  */
 
-/** A progress award counts the distinct items seen in one of these. */
-export const AWARD_SETS = ["pages", "apps", "commands", "themes", "wallpapers", "languages"] as const;
+/**
+ * A progress award counts the distinct items seen in one of these. `pages`
+ * has no award of its own: Fine print reads it for the legal pages.
+ */
+export const AWARD_SETS = ["pages", "apps", "closed", "commands", "themes", "wallpapers", "languages"] as const;
 export type AwardSet = (typeof AWARD_SETS)[number];
 
 /** Everything each set has to hold for its award: every page path, every app id… */
@@ -35,8 +38,8 @@ export type Stars = 0 | 1 | 2 | 3;
 
 export const AWARDS: readonly Award[] = [
   { id: "cabinet",       name: "Trophy cabinet", description: "Open the Awards page",                                                             stars: 0, secret: false },
-  { id: "pages",         name: "Traveler",       description: "Open every page",                                                                  stars: 1, secret: false, set: "pages" },
   { id: "apps",          name: "Appmaniac",      description: "Open every app",                                                                   stars: 1, secret: false, set: "apps" },
+  { id: "closed",        name: "Explorer",       description: "Close every app",                                                                  stars: 1, secret: false, set: "closed" },
   { id: "themes",        name: "Artist",         description: "Try every theme",                                                                  stars: 1, secret: false, set: "themes" },
   { id: "wallpapers",    name: "Decorator",      description: "Try every wallpaper",                                                              stars: 1, secret: false, set: "wallpapers" },
   { id: "languages",     name: "Polyglot",       description: "Try all workspace numerals",                                                       stars: 1, secret: false, set: "languages" },
@@ -188,7 +191,7 @@ interface ShownWindow {
 }
 
 /**
- * The site pages the desktop's windows are showing, for the Tourist award.
+ * The site pages the desktop's windows are showing, for Fine print.
  * `null` is the default page, as in every file app. kitty's payload is a
  * command line, not a page, and Kdenlive's moves on by itself while it plays,
  * so neither counts; imv only shows a visitor's own images.

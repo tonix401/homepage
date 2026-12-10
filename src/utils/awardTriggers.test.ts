@@ -36,6 +36,9 @@ const sees = calls("see");
 /** Earned by `awards.ts` itself, with the last of the others: no call site of its own. */
 const BUILT_IN = ["completionist"];
 
+/** Sets counted for another award rather than one of their own. */
+const FEEDS: readonly string[] = ["pages"];
+
 describe("award triggers", () => {
   it("finds the hooks at all", () => {
     expect(unlocks.length).toBeGreaterThan(5);
@@ -56,7 +59,7 @@ describe("award triggers", () => {
     const sets = new Set(AWARDS.flatMap((a) => (a.set ? [a.set] : [])));
     const unknown = [
       ...unlocks.filter((c) => !ids.has(c.arg)).map((c) => `unlock("${c.arg}") in ${c.path}`),
-      ...sees.filter((c) => !sets.has(c.arg as (typeof AWARD_SETS)[number])).map((c) => `see("${c.arg}") in ${c.path}`),
+      ...sees.filter((c) => !sets.has(c.arg as (typeof AWARD_SETS)[number]) && !FEEDS.includes(c.arg)).map((c) => `see("${c.arg}") in ${c.path}`),
     ];
     expect(unknown).toEqual([]);
   });

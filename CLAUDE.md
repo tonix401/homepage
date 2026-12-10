@@ -1301,8 +1301,9 @@ running.
 
 Trophies for exploring, shown on `Awards.md` (beside the README) and announced by a
 toast. `awards.ts` is pure: the `AWARDS` table and the reducers (`unlock`,
-`see`). A progress award names a set (`pages`, `apps`, `commands`, `themes`,
+`see`). A progress award names a set (`apps`, `closed`, `commands`, `themes`,
 `wallpapers`, `languages`) and is earned when the set holds its whole goal.
+`pages` is counted too, with no award of its own: Fine print reads it.
 A secret one shows its name and its `hint` until earned. `completionist` comes
 with the last of the others.
 
@@ -1317,7 +1318,8 @@ it exists.
 Adding an award is a row in `AWARDS` plus one `unlock("id")` where it happens.
 Pages, apps and kitty programs on screen are counted in `App`'s desktop
 effect (`earnFromDesktop`), not in each app. Kdenlive's arg moves while it
-plays, so it does not count as reading a page.
+plays, so it does not count as reading a page. Explorer's `closed` is counted in
+the window handle's `close`, so a window pushed out by a new one does not count.
 
 Two secrets are hidden commands rather than hooks in an app:
 

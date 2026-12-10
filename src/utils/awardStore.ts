@@ -48,6 +48,7 @@ export function awardGoals(): Goals {
     // The site's own pages, as built: what a visitor adds is not one of them.
     pages: flattenFiles(folderFiles).map((f) => f.path),
     apps: APP_IDS,
+    closed: APP_IDS,
     commands: PROGRAMS.filter((p) => !p.hidden).map((p) => p.name),
     themes: THEME_IDS,
     wallpapers: SUBJECT_IDS,

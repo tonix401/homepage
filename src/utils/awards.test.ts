@@ -20,6 +20,7 @@ import {
 const goals: Goals = {
   pages: ["README.md", "a.md"],
   apps: ["editor"],
+  closed: ["editor"],
   commands: ["ls", "cd"],
   themes: ["teal"],
   wallpapers: ["cat"],
