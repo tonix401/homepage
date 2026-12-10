@@ -1319,10 +1319,13 @@ Pages, apps and kitty programs on screen are counted in `App`'s desktop
 effect (`earnFromDesktop`), not in each app. Kdenlive's arg moves while it
 plays, so it does not count as reading a page.
 
-One secret is a hidden command rather than a hook in an app:
+Two secrets are hidden commands rather than hooks in an app:
 
 - **Typo** is `sl` (`programs/sl.tsx`, Toyoda Masashi's train, his notice kept
   as its licence asks). `hidden` keeps it out of `help`, Tab and the Nerd goal.
+- **Inspector 2** is `award()` in the browser's own console, which
+  `consoleAward.ts` announces at startup. A page cannot detect DevTools opening
+  reliably, so it rewards using the console instead.
 
 - **The page is markdown, not HTML.** An `.html` page runs in a null-origin
   sandboxed iframe and cannot read `localStorage`. `<award-list>`

@@ -10,10 +10,12 @@ import App from "./App.tsx";
 import { recordSessionStart } from "./utils/sessionStart";
 import { loadAddedFiles } from "./utils/fileStore";
 import { guardFileDrops } from "./utils/drop";
+import { greetConsole } from "./utils/consoleAward";
 
 // Before anything renders: this tab's first load is when its uptime began.
 recordSessionStart();
 guardFileDrops();
+greetConsole();
 
 // The files this tab added come back before the first render, so a window
 // showing one is not turned away by its app's `normalizeArg`. A stuck

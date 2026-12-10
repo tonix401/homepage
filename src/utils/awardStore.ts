@@ -22,6 +22,7 @@ import { WORKSPACE_LANGUAGES } from "./desktop";
 import { flattenFiles } from "./search";
 import { webStorage } from "./storage";
 import {
+  AWARDS,
   EMPTY_STATE,
   chain,
   parseState,
@@ -117,6 +118,12 @@ export function see(set: AwardSet, ...items: string[]): void {
     });
   }
   apply(chain(state, steps));
+}
+
+/** Every award earned (dates kept for those already in), or none; no toasts either way. */
+export function setAllAwards(on: boolean): void {
+  const unlocked = on ? { ...Object.fromEntries(AWARDS.map((a) => [a.id, Date.now()])), ...state.unlocked } : {};
+  apply({ state: on ? { ...state, unlocked } : EMPTY_STATE, newly: [] });
 }
 
 if (typeof window !== "undefined") {
