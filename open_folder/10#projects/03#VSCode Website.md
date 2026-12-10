@@ -1,13 +1,13 @@
 ## <a href="https://github.com/tonix401/vscode_website" target="_blank" rel="noopener noreferrer">VSCode Website</a>
 
-![React](badges/react.svg)
-![TypeScript](badges/typescript.svg)
-![Vite](badges/vite.svg)
-![Claude](badges/claude.svg)
-![Git](badges/git.svg)
+![React](ui/badges/react.svg)
+![TypeScript](ui/badges/typescript.svg)
+![Vite](ui/badges/vite.svg)
+![Claude](ui/badges/claude.svg)
+![Git](ui/badges/git.svg)
 
-<video width="100%" controls loop muted preload="none" poster="vscode_website/thumbnail.png">
-  <source src="vscode_website/demo.mp4" type="video/mp4">
+<video width="100%" controls loop muted preload="none" poster="projects/vscode_website/thumbnail.png">
+  <source src="projects/vscode_website/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
 

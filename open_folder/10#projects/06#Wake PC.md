@@ -1,8 +1,8 @@
 ## <a href="https://github.com/tonix401/pc-wake" target="_blank" rel="noopener noreferrer">Wake PC</a>
 
 <div class="pictures">
-<img src="/tinynator/tinynator.jpg" alt="The ESP32 taped to the back of my PC, showing 28.3C" class="md-image">
-<img src="/tinynator/diagram.png" alt="The ESP32 wired to the motherboard's power button header" class="md-image">
+<img src="/projects/tinynator/tinynator.jpg" alt="The ESP32 taped to the back of my PC, showing 28.3C" class="md-image">
+<img src="/projects/tinynator/diagram.png" alt="The ESP32 wired to the motherboard's power button header" class="md-image">
 </div>
 
 ---

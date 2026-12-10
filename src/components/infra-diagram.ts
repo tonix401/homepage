@@ -45,20 +45,20 @@ const THINGS: Record<string, { name: string; kind: Kind; color?: string; repo?: 
 };
 
 /**
- * Logos, from public/infra: on a container's roof, on the padlock's face.
+ * Logos, from public/projects/infra: on a container's roof, on the padlock's face.
  * The Simple Icons ones are one-colour paths, drawn white on the app's
  * colour; the others are the apps' own icons and keep their colours.
  */
 const LOGOS: Record<string, { src: string; mono: boolean; tile?: boolean }> = {
-  jellyfin: { src: "infra/jellyfin.svg", mono: true },
-  immich: { src: "infra/immich.svg", mono: true },
-  keycloak: { src: "infra/keycloak.svg", mono: true },
-  glance: { src: "infra/glance.svg", mono: false },
-  snapotter: { src: "infra/snapotter.ico", mono: false },
-  artex: { src: "infra/artex.ico", mono: false },
+  jellyfin: { src: "projects/infra/jellyfin.svg", mono: true },
+  immich: { src: "projects/infra/immich.svg", mono: true },
+  keycloak: { src: "projects/infra/keycloak.svg", mono: true },
+  glance: { src: "projects/infra/glance.svg", mono: false },
+  snapotter: { src: "projects/infra/snapotter.ico", mono: false },
+  artex: { src: "projects/infra/artex.ico", mono: false },
   // Coloured logos on a clear background: drawn on a white tile.
-  cyberchef: { src: "infra/cyberchef.png", mono: false, tile: true },
-  spiderfoot: { src: "infra/spiderfoot.png", mono: false, tile: true },
+  cyberchef: { src: "projects/infra/cyberchef.png", mono: false, tile: true },
+  spiderfoot: { src: "projects/infra/spiderfoot.png", mono: false, tile: true },
 };
 
 /**
@@ -73,8 +73,8 @@ const ZONES = [
   ". t t t .",
 ];
 const ZONE: Record<string, { logo: string; color: string; fill: number }> = {
-  d: { logo: "infra/docker.svg", color: "#2496ed", fill: 0.14 },
-  t: { logo: "infra/tailscale.svg", color: "", fill: 0.06 },
+  d: { logo: "projects/infra/docker.svg", color: "#2496ed", fill: 0.14 },
+  t: { logo: "projects/infra/tailscale.svg", color: "", fill: 0.06 },
 };
 
 const LINKS: [string, string][] = [
@@ -448,7 +448,7 @@ class InfraDiagram extends HTMLElement {
       return s;
     }
     // The NixOS snowflake, the same Simple Icons path as the NixOS badge
-    // (public/badges/icons/nixos.svg), on a 24-unit square.
+    // (public/ui/badges/icons/nixos.svg), on a 24-unit square.
     const NIX = new Path2D("M7.352 1.592l-1.364.002L5.32 2.75l1.557 2.713-3.137-.008-1.32 2.34H14.11l-1.353-2.332-3.192-.006-2.214-3.865zm6.175 0l-2.687.025 5.846 10.127 1.341-2.34-1.59-2.765 2.24-3.85-.683-1.182h-1.336l-1.57 2.705-1.56-2.72zm6.887 4.195l-5.846 10.125 2.696-.008 1.601-2.76 4.453.016.682-1.183-.666-1.157-3.13-.008L21.778 8.1l-1.365-2.313zM9.432 8.086l-2.696.008-1.601 2.76-4.453-.016L0 12.02l.666 1.157 3.13.008-1.575 2.71 1.365 2.315L9.432 8.086zM7.33 12.25l-.006.01-.002-.004-1.342 2.34 1.59 2.765-2.24 3.85.684 1.182H7.35l.004-.006h.001l1.567-2.698 1.558 2.72 2.688-.026-.004-.006h.01L7.33 12.25zm2.55 3.93l1.354 2.332 3.192.006 2.215 3.865 1.363-.002.668-1.156-1.557-2.713 3.137.008 1.32-2.34H9.881Z");
     function snowflake(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number) {
       ctx.save();

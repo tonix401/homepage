@@ -1,14 +1,14 @@
 ## <a href="https://tonix401.github.io/monster-counterr/" target="_blank" rel="noopener noreferrer">Monster Counter</a>
 
-![React](badges/react.svg)
-![TypeScript](badges/typescript.svg)
-![Vite](badges/vite.svg)
-![Zustand](badges/zustand.svg)
-![Git](badges/git.svg)
-![GitHub Copilot](badges/copilot-black.svg)
+![React](ui/badges/react.svg)
+![TypeScript](ui/badges/typescript.svg)
+![Vite](ui/badges/vite.svg)
+![Zustand](ui/badges/zustand.svg)
+![Git](ui/badges/git.svg)
+![GitHub Copilot](ui/badges/copilot-black.svg)
 
-<video width="100%" controls loop muted preload="none" poster="monster_counterr/thumbnail.png">
-  <source src="monster_counterr/demo.mp4" type="video/mp4">
+<video width="100%" controls loop muted preload="none" poster="projects/monster_counterr/thumbnail.png">
+  <source src="projects/monster_counterr/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
 

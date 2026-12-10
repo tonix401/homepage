@@ -5,7 +5,7 @@
 <!-- description: Visit the photograph, web dev and AI wizard now! -->
 
 <a id="also-try-tv" href="https://julianthaesler.com" target="_blank" rel="noopener noreferrer">
-    <tv-card tilt="-8" color="#5b5e65" video="tv/julian.mp4"></tv-card>
+    <tv-card tilt="-8" color="#5b5e65" video="ui/tv/julian.mp4"></tv-card>
     Visit the photograph, web dev and AI wizard now!
 </a>
 

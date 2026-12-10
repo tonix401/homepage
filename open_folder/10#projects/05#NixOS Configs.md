@@ -1,13 +1,13 @@
 ## <a href="https://github.com/tonix401/nix-dots" target="_blank" rel="noopener noreferrer">Desktop and System Configuration</a>
 
-![NixOS](badges/nixos.svg)
-![Hyprland](badges/hyprland.svg)
-![Lua](badges/lua.svg)
-![Quickshell](badges/quickshell.svg)
-![Kitty](badges/kitty.svg)
+![NixOS](ui/badges/nixos.svg)
+![Hyprland](ui/badges/hyprland.svg)
+![Lua](ui/badges/lua.svg)
+![Quickshell](ui/badges/quickshell.svg)
+![Kitty](ui/badges/kitty.svg)
 
-<video width="100%" controls loop muted preload="none" poster="nixos/thumbnail.png">
-  <source src="nixos/demo.mp4" type="video/mp4">
+<video width="100%" controls loop muted preload="none" poster="projects/nixos/thumbnail.png">
+  <source src="projects/nixos/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
 

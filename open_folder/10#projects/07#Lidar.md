@@ -1,13 +1,13 @@
 ## <a href="https://github.com/tonix401/lidar" target="_blank" rel="noopener noreferrer">LiDAR Object Detection</a>
 
-![TypeScript](badges/typescript.svg)
-![Bun](badges/bun.svg)
-![Three.js](badges/threejs.svg)
-![Claude](badges/claude.svg)
-![Git](badges/git.svg)
+![TypeScript](ui/badges/typescript.svg)
+![Bun](ui/badges/bun.svg)
+![Three.js](ui/badges/threejs.svg)
+![Claude](ui/badges/claude.svg)
+![Git](ui/badges/git.svg)
 
-<video width="100%" controls loop muted preload="none" poster="lidar/thumbnail.png">
-  <source src="lidar/demo.mp4" type="video/mp4">
+<video width="100%" controls loop muted preload="none" poster="projects/lidar/thumbnail.png">
+  <source src="projects/lidar/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
 
@@ -23,7 +23,7 @@ Tools for `SICK MRS6224R` LiDARs, from the raw scans to tracked people:
 
 #### Object detection
 
-<img src="/lidar/person.webp" alt="A person in the point cloud, boxed and labelled #72 person, 3.5 m" class="md-image">
+<img src="/projects/lidar/person.webp" alt="A person in the point cloud, boxed and labelled #72 person, 3.5 m" class="md-image">
 
 ---
 

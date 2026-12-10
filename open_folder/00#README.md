@@ -69,20 +69,20 @@
 
 Behold! my stuff ...
 
-![Github](badges/github.svg)
-![GitHub Copilot](badges/copilot.svg)
-![React](badges/react.svg)
-![Zustand](badges/zustand.svg)
-![Claude](badges/claude.svg)
-![Git](badges/git.svg)
-![Vite](badges/vite.svg)
-![Visual Studio](badges/visual-studio.svg)
-![Entity Framework](badges/entity-framework.svg)
-![TypeScript](badges/typescript.svg)
-![VS Code](badges/vscode.svg)
-![Docker](badges/docker.svg)
-![Arch](badges/arch-linux.svg)
-![C#](badges/csharp.svg)
+![Github](ui/badges/github.svg)
+![GitHub Copilot](ui/badges/copilot.svg)
+![React](ui/badges/react.svg)
+![Zustand](ui/badges/zustand.svg)
+![Claude](ui/badges/claude.svg)
+![Git](ui/badges/git.svg)
+![Vite](ui/badges/vite.svg)
+![Visual Studio](ui/badges/visual-studio.svg)
+![Entity Framework](ui/badges/entity-framework.svg)
+![TypeScript](ui/badges/typescript.svg)
+![VS Code](ui/badges/vscode.svg)
+![Docker](ui/badges/docker.svg)
+![Arch](ui/badges/arch-linux.svg)
+![C#](ui/badges/csharp.svg)
 
 I am mostly messing around with **TypeScript**, **React** and **Vite** (optionally with **React Router** and **Zustand**) in the frontend, <br> but I am also working on getting better with **C#**, **Entity framework** and Database stuff for the backend. <br>
 In my free time I am also experimenting with different Linux distros. (ricing is fun)<br>
@@ -92,12 +92,12 @@ In my free time I am also experimenting with different Linux distros. (ricing is
 ---
 
 <div class="cards">
-  <a href="projects/Lidar.md" class="learnmore"><tv-card tilt="-14" color="#5b5e65" video="tv/lidar.mp4"></tv-card>LiDAR</a>
-  <a href="projects/NixOS Configs.md" class="learnmore"><tv-card tilt="12" color="#6e7076" video="tv/nixos.mp4"></tv-card>Nix Configs</a>
-  <a href="projects/Homelab.md" class="learnmore"><tv-card tilt="-10" color="#4c5058" video="tv/homelab.mp4"></tv-card>Homelab</a>
-  <a href="projects/Monster Counterr.md" class="learnmore"><tv-card tilt="15" color="#666462" video="tv/monster-counterr.mp4"></tv-card>Monster Counterr</a>
-  <a href="projects/DnD CLI.md" class="learnmore"><tv-card tilt="-12" color="#5f6168" video="tv/dndcli.mp4"></tv-card>DnD CLI</a>
-  <a href="projects/Wake PC.md" class="learnmore"><tv-card tilt="10" color="#52555c" image="tinynator/tinynator.jpg"></tv-card>Wake PC</a>
+  <a href="projects/Lidar.md" class="learnmore"><tv-card tilt="-14" color="#5b5e65" video="ui/tv/lidar.mp4"></tv-card>LiDAR</a>
+  <a href="projects/NixOS Configs.md" class="learnmore"><tv-card tilt="12" color="#6e7076" video="ui/tv/nixos.mp4"></tv-card>Nix Configs</a>
+  <a href="projects/Homelab.md" class="learnmore"><tv-card tilt="-10" color="#4c5058" video="ui/tv/homelab.mp4"></tv-card>Homelab</a>
+  <a href="projects/Monster Counterr.md" class="learnmore"><tv-card tilt="15" color="#666462" video="ui/tv/monster-counterr.mp4"></tv-card>Monster Counterr</a>
+  <a href="projects/DnD CLI.md" class="learnmore"><tv-card tilt="-12" color="#5f6168" video="ui/tv/dndcli.mp4"></tv-card>DnD CLI</a>
+  <a href="projects/Wake PC.md" class="learnmore"><tv-card tilt="10" color="#52555c" image="projects/tinynator/tinynator.jpg"></tv-card>Wake PC</a>
 </div>
 
 ---

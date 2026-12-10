@@ -2,7 +2,7 @@ import type * as THREE from "three";
 import { buildTv, plasticGrain, TV } from "./tv-model";
 
 /**
- * `<tv-card video="arch/demo.mp4" tilt="-14" color="#5b5e65"></tv-card>`: a small CRT
+ * `<tv-card video="projects/arch/demo.mp4" tilt="-14" color="#5b5e65"></tv-card>`: a small CRT
  * television in real 3D, for the README's cards. Without `video` the screen
  * shows static. With `image="og-image.png"` it shows that picture, cropped to
  * fill the screen. With `page="https://…"` the screen shows that web page live

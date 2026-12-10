@@ -1,16 +1,16 @@
 ## <a href="https://github.com/tonix401/box-dots" target="_blank" rel="noopener noreferrer">Desktop and System Configuration</a>
 
-![Lua](badges/lua.svg)
-![Python](badges/python.svg)
-![Arch](badges/arch-linux.svg)
-![Hyprland](badges/hyprland.svg)
-![Waybar](badges/waybar.svg)
-![Fish](badges/fish.svg)
-![Rofi](badges/rofi.svg)
-![Kitty](badges/kitty.svg)
+![Lua](ui/badges/lua.svg)
+![Python](ui/badges/python.svg)
+![Arch](ui/badges/arch-linux.svg)
+![Hyprland](ui/badges/hyprland.svg)
+![Waybar](ui/badges/waybar.svg)
+![Fish](ui/badges/fish.svg)
+![Rofi](ui/badges/rofi.svg)
+![Kitty](ui/badges/kitty.svg)
 
-<video width="100%" controls loop muted preload="none" poster="arch/thumbnail.png">
-  <source src="arch/demo.mp4" type="video/mp4">
+<video width="100%" controls loop muted preload="none" poster="projects/arch/thumbnail.png">
+  <source src="projects/arch/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>
 
