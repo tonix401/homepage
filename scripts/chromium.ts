@@ -9,7 +9,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
@@ -42,6 +42,8 @@ export interface Browser {
 
 /** No single protocol call takes this long unless something hangs. */
 const CALL_MS = 10_000;
+/** A cold start on a CI runner, which has never run this Chrome before, is slower than any call. */
+const START_MS = 45_000;
 
 /** Starts Chromium on a free debugging port and connects to its page. */
 export async function launchChromium(size: { width: number; height: number }): Promise<Browser> {
@@ -57,6 +59,11 @@ export async function launchChromium(size: { width: number; height: number }): P
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     `--window-size=${size.width},${size.height}`,
+    // No keyring and no shared-memory limits to wait on: on a runner, which has
+    // no desktop session, Chrome otherwise asks D-Bus for a keyring first.
+    "--password-store=basic",
+    "--use-mock-keychain",
+    "--disable-dev-shm-usage",
     // Ubuntu 24.04 runners forbid the user namespaces Chrome's sandbox needs.
     // CI only ever loads this site, so it can do without.
     ...(process.env.CI ? ["--no-sandbox"] : []),
@@ -73,19 +80,32 @@ export async function launchChromium(size: { width: number; height: number }): P
   };
 
   try {
-    // Port 0 lets Chromium pick a free one; it says which on stderr.
+    // Port 0 lets Chromium pick a free one. It says which on stderr, and writes
+    // it as the first line of `DevToolsActivePort` in the profile; whichever
+    // comes first wins, as a runner's Chrome has been seen to stay silent.
+    const portFile = join(profile, "DevToolsActivePort");
     const port = await new Promise<number>((resolve, reject) => {
       let output = "";
-      const timer = setTimeout(() => reject(new Error(`Chromium never opened a debugging port:\n${output}`)), CALL_MS);
+      const done = (result: number | Error) => {
+        clearTimeout(timer);
+        clearInterval(poll);
+        if (typeof result === "number") resolve(result);
+        else reject(result);
+      };
+      const timer = setTimeout(
+        () => done(new Error(`Chromium never opened a debugging port in ${START_MS / 1000} s. Its stderr:\n${output}`)),
+        START_MS,
+      );
+      const poll = setInterval(() => {
+        const first = existsSync(portFile) ? readFileSync(portFile, "utf8").split("\n")[0] : "";
+        if (/^\d+$/.test(first)) done(Number(first));
+      }, 100);
       chrome.stderr.on("data", (chunk: Buffer) => {
         output += chunk;
         const match = output.match(/DevTools listening on ws:\/\/[^:]+:(\d+)\//);
-        if (match) {
-          clearTimeout(timer);
-          resolve(Number(match[1]));
-        }
+        if (match) done(Number(match[1]));
       });
-      chrome.on("exit", (code) => reject(new Error(`Chromium exited with ${code}:\n${output}`)));
+      chrome.on("exit", (code) => done(new Error(`Chromium exited with ${code}:\n${output}`)));
     });
     const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as {
       type: string;

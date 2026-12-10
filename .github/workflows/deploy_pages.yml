@@ -41,8 +41,8 @@ jobs:
         run: npm test
 
       # The built site in the runner's Google Chrome: every app opens, nothing throws.
-      # - name: Smoke test
-      #   run: npm run test:smoke
+      - name: Smoke test
+        run: npm run test:smoke
 
       - name: Check links
         run: npm run check:links

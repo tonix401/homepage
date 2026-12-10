@@ -46,7 +46,7 @@ beforeAll(async () => {
   });
   await browser.send("Runtime.enable");
   await browser.send("Log.enable");
-}, 60_000);
+}, 90_000);
 
 afterAll(async () => {
   await browser?.close();
