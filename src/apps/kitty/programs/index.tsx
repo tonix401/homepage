@@ -12,6 +12,7 @@ import { branch, commits } from "virtual:git-log";
 import { cursorAt, findEntry } from "../../../utils/fileManager";
 import { copyEntry, getTree, makeFolder, moveEntry, removeEntry } from "../../../utils/fileStore";
 import { parseCurl } from "../../../utils/curl";
+import { isHelloWorld, parseFiglet } from "../../../utils/figlet";
 import { unlock } from "../../../utils/awardStore";
 import { ROOT_WIPE_MS, isRootWipe, rootWipeLines } from "../../../utils/rmRoot";
 import { formatUptime } from "../../../utils/browserInfo";
@@ -438,6 +439,27 @@ export const PROGRAMS: readonly Program[] = [
     run: () => {
       unlock("donut");
       return <Donut />;
+    },
+  },
+  {
+    name: "figlet",
+    featured: true,
+    summary: "big letters: figlet [--standard | --shadow | --isometric] <text>",
+    section: "Viewing",
+    run: ({ args, wait, fail }) => {
+      const call = parseFiglet(args);
+      if ("error" in call) {
+        fail();
+        return call.error.map((text) => line(text));
+      }
+      const out = printed();
+      wait(
+        import("./figletRender").then(({ renderFiglet }) => {
+          out.set(renderFiglet(call.font, call.text).map((row) => line(row)));
+          if (isHelloWorld(call.text)) unlock("hello-world");
+        }),
+      );
+      return <CurlOutput out={out} />;
     },
   },
   {

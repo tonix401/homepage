@@ -35,11 +35,12 @@ function spaFallbackPlugin(): Plugin {
 /**
  * Packages only ever imported dynamically: Shiki, which `highlighter.ts`
  * loads on its own, eruda, which Run and Debug loads on demand, and three,
- * which the 3D elements load once one is on the page. The vendor group below
- * must not capture them, or they would load with it.
+ * which the 3D elements load once one is on the page, and figlet, which kitty's
+ * `figlet` loads on its first run. The vendor group below must not capture
+ * them, or they would load with it.
  */
 const LAZY_PACKAGES =
-  /node_modules[\\/](shiki|@shikijs|oniguruma-to-es|oniguruma-parser|regex|regex-recursion|regex-utilities|hast-util-to-html|eruda|three)[\\/]/;
+  /node_modules[\\/](shiki|@shikijs|oniguruma-to-es|oniguruma-parser|regex|regex-recursion|regex-utilities|hast-util-to-html|eruda|three|figlet)[\\/]/;
 
 export default defineConfig({
   base: "/",

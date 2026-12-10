@@ -162,6 +162,10 @@ export const MANUALS: Readonly<Record<string, Manual>> = {
     synopsis: ["donut"],
     description: ["Prints a spinning ASCII donut. It turns while it is on screen."],
   },
+  figlet: {
+    synopsis: ["figlet [--standard | --shadow | --isometric] <text>"],
+    description: ["Prints <text> in big letters, in one of three fonts.", "Wraps between words at 80 columns."],
+  },
   sl: {
     synopsis: ["sl"],
     description: [

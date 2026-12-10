@@ -45,6 +45,7 @@ export const AWARDS: readonly Award[] = [
   { id: "rickroll",      name: "A Classic",      description: "Get Rick Rolled",                         hint: "What is that music?",             stars: 1, secret: true },
   { id: "debugger",      name: "Inspector",      description: "Start debugging in Codium",               hint: "There are no bugs in Ba Sing Se", stars: 1, secret: true },
   { id: "bell",          name: "Ding!",          description: "Ring the notification bell",              hint: "Anyone order pizza?",             stars: 1, secret: true },
+  { id: "hello-world",   name: "Hello, World!",  description: "Ran figlet with hello world",             hint: "In a funky font",                 stars: 1, secret: true },
   { id: "window-cap",    name: "Too many",       description: "Open too many windows",                   hint: "I want mooore!",                  stars: 1, secret: true },
   { id: "fine-print",    name: "Fine print",     description: "Read the legal pages",                    hint: "Uh, boring",                      stars: 1, secret: true },
   { id: "history",       name: "Archaeologist",  description: "Open the commit history",                 hint: "Don't blame me!",                 stars: 2, secret: true },
