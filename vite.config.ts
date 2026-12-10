@@ -4,6 +4,7 @@ import { defineConfig, type Plugin, type ResolvedConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { openFolderPlugin } from "./src/services/FilesConverterService.ts";
 import { gitLogPlugin } from "./src/services/gitLog.ts";
+import { mediaSizesPlugin } from "./src/services/mediaSizes.ts";
 import { publicFolderPlugin } from "./src/services/publicFolder.ts";
 import { rssPlugin } from "./src/services/rss.ts";
 import { seoPlugin } from "./src/services/seo.ts";
@@ -78,6 +79,7 @@ export default defineConfig({
     rssPlugin(rss, configuration),
     gitLogPlugin(),
     publicFolderPlugin(),
+    mediaSizesPlugin(),
     spaFallbackPlugin(),
   ],
 });

@@ -12,9 +12,11 @@ import { type FileNode } from "../services/types";
 import { highlighterReady, langFromType } from "../services/highlighter";
 import { langHintToFileType } from "../utils/fileTypes";
 import { isSafeRelativeHref } from "../utils/files";
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
+import { sizes } from "virtual:media-sizes";
+import { imageSize, videoAspect } from "../utils/mediaSize";
 
 export interface FileViewProps {
   file: FileNode;
@@ -136,6 +138,26 @@ function MarkdownCode({ className, children, ...props }: React.ComponentProps<"c
   return <code className={className} {...props}>{children}</code>;
 }
 
+/**
+ * A picture with its size from the start, so the text below it does not jump
+ * when it loads; the CSS scales it down to the column with its proportions.
+ */
+function MarkdownImage(props: React.ComponentProps<"img"> & ExtraProps) {
+  // react-markdown's syntax node, which is no attribute of the <img>.
+  const img = { ...props };
+  delete img.node;
+  return <img {...img} {...imageSize(props.src, props.width, props.height, sizes)} />;
+}
+
+/** A video with its proportions from the start: the size of its file, or else its poster's. */
+function MarkdownVideo({ node, style, ...props }: React.ComponentProps<"video"> & ExtraProps) {
+  const sources = (node?.children ?? []).flatMap((child) =>
+    child.type === "element" && child.tagName === "source" ? [String(child.properties.src ?? "")] : [],
+  );
+  const aspect = videoAspect([props.src, ...sources, props.poster], sizes);
+  return <video {...props} style={aspect ? { aspectRatio: aspect, ...style } : style} />;
+}
+
 function tokenStyle(token: ThemedToken): React.CSSProperties {
   const style: React.CSSProperties = {};
   if (token.color) style.color = token.color;
@@ -205,6 +227,8 @@ export function FileView({ file, mode, onNavigate, resolveFile, onScrollFraction
         );
       },
       code: MarkdownCode,
+      img: MarkdownImage,
+      video: MarkdownVideo,
     }),
     [],
   );

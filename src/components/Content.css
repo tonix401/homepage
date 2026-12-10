@@ -183,6 +183,16 @@
 
 .vscode-md-content > :first-child { margin-top: 0; }
 
+/* Pictures carry their file's width and height from the start
+   (`MarkdownImage`), so the page keeps their place while they load. This
+   keeps the proportions when the column, or the page's own CSS, is narrower:
+   a gif sized for a desktop page would otherwise set a phone's note
+   scrolling sideways. */
+.vscode-md-content img {
+  max-width: 100%;
+  height: auto;
+}
+
 /* A phone (`src/utils/phone.ts`) has no 96px of margin to give a page, and
    the line numbers need no more room than three digits take. */
 @media (max-width: 640px) {
@@ -199,12 +209,6 @@
     padding-left: 10px;
   }
 
-  /* A gif or screenshot sized for a desktop page would set the whole note
-     scrolling sideways; on a phone it scales down to the column instead. */
-  .vscode-md-content img {
-    max-width: 100%;
-    height: auto;
-  }
 }
 
 .vscode-md-area * {

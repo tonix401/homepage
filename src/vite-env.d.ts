@@ -28,6 +28,12 @@ declare module "virtual:public-folder" {
   export const entries: PublicEntry[];
 }
 
+declare module "virtual:media-sizes" {
+  import { type Size } from "./utils/mediaSize";
+  /** Every picture and video in `public/` whose size the build could read, by URL. */
+  export const sizes: Record<string, Size>;
+}
+
 declare module "virtual:open-folder-config" {
   import { type CustomActivity, type MenuItem } from "./services/types";
   export const searchBarText: string;
