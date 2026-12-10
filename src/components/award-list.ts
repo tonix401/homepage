@@ -16,6 +16,7 @@
 
 import { AWARD_ICON, LOCK_ICON, awardSections, progress, type Award, type AwardState } from "../utils/awards";
 import { awardGoals, awardState, subscribeAwards, unlock } from "../utils/awardStore";
+import { inGenie } from "../utils/genie";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -92,7 +93,8 @@ class AwardList extends HTMLElement {
   connectedCallback() {
     // The crawlers' copy of every page (`prerender.ts`) is in the document
     // until React replaces it, and is no visit to the Awards page.
-    if (this.closest(".prerender")) return;
+    // Nor are a closing window's copies, on their way to the launcher.
+    if (this.closest(".prerender") || inGenie(this)) return;
     const update = this.build();
     update();
     this.stop = subscribeAwards(update);

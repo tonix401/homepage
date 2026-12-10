@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { plastic, plasticGrain } from "./tv-model";
+import { inGenie } from "../utils/genie";
 
 /**
  * `<lang-flag code="de" tilt="-14"></lang-flag>`: a country's flag as a little
@@ -94,6 +95,8 @@ class LangFlag extends HTMLElement {
   private stop?: () => void;
 
   connectedCallback() {
+    // A closing window's copies fly to the launcher: no scene for each.
+    if (inGenie(this)) return;
     this.style.display = "block";
     void this.start();
   }

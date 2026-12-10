@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { mergeVertices as MergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildKeyboard, buildTv, plastic, plasticGrain, squircleBox, TV } from "./tv-model";
+import { inGenie } from "../utils/genie";
 
 /**
  * `<infra-diagram></infra-diagram>`: the homelab as a little 3D scene on a
@@ -217,6 +218,8 @@ class InfraDiagram extends HTMLElement {
   private stop?: () => void;
 
   connectedCallback() {
+    // A closing window's copies fly to the launcher: no scene for each.
+    if (inGenie(this)) return;
     if (!document.getElementById("infra-diagram-style")) {
       const style = Object.assign(document.createElement("style"), { id: "infra-diagram-style", textContent: STYLE });
       document.head.appendChild(style);

@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { buildTv, plasticGrain, TV } from "./tv-model";
+import { inGenie } from "../utils/genie";
 
 /**
  * `<tv-card video="projects/arch/demo.mp4" tilt="-14" color="#5b5e65"></tv-card>`: a small CRT
@@ -17,6 +18,8 @@ class TvCard extends HTMLElement {
   private stop?: () => void;
 
   connectedCallback() {
+    // A closing window's copies fly to the launcher: no scene for each.
+    if (inGenie(this)) return;
     this.style.display = "block";
     void this.start();
   }

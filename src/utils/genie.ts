@@ -16,6 +16,17 @@
  * nothing at all.
  */
 
+/**
+ * The ghost's class. The copies in it are re-attached, so a custom element
+ * inside one connects again; `inGenie` lets it stay a still picture rather
+ * than start a 3D scene per band halfway through the flight.
+ */
+export const GHOST_CLASS = "genie-ghost";
+
+export function inGenie(element: Element): boolean {
+  return element.closest(`.${GHOST_CLASS}`) !== null;
+}
+
 export interface Rect {
   left: number;
   top: number;
@@ -210,6 +221,7 @@ export function genieInto(snapshot: WindowSnapshot, target: Element | null): voi
     bottom: Math.max(rect.top + rect.height, to.bottom),
   };
   const ghost = document.createElement("div");
+  ghost.className = GHOST_CLASS;
   ghost.inert = true;
   Object.assign(ghost.style, {
     position: "fixed",
