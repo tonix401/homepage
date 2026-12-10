@@ -1,9 +1,5 @@
 ## Awards
 
-This desktop hides more than it shows. Every secret you find, and every corner you explore, earns a trophy here.
-
-Your awards stay in this browser. Locked secrets only give a hint.
-
 <award-list></award-list>
 
 <style>
