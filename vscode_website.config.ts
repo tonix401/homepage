@@ -8,7 +8,7 @@ export const configuration: OpenFolderPluginOptions = {
   searchBarText: "$website_title - $open_file",
   websiteTitle: "Tom Weise",
   faviconPath: "/general/blue_dot.svg",
-  collapsedFolders: [],
+  collapsedFolders: ["documentation"],
   reversedFolders: ["blog", "projects"], // newest first: a new entry takes the next number
   defaultFile: "README.md", // Opens first
   defaultTheme: "teal", // what a first visit sees; the editor completes the theme ids
