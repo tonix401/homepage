@@ -16,7 +16,7 @@ For the short version with pictures, see [tomweise.dev](../projects/This Website
 #### The apps
 
 - [Codium](Codium.md): the editor, with explorer, search, source control and a debugger
-- [kitty](kitty.md): a terminal with a real shell over the files
+- [kitty](Kitty.md): a terminal with a real shell over the files
 
 #### Under the hood
 

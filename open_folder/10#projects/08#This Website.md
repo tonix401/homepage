@@ -63,7 +63,7 @@ This website: my NixOS desktop, rebuilt in the browser. Six apps, one folder of 
     </div>
     <b>Codium</b>
   </a>
-  <a class="tw-app" href="../documentation/kitty.md">
+  <a class="tw-app" href="../documentation/Kitty.md">
     <div class="tw-mini tw-kitty">
       <div class="tw-k-line"><span class="tw-k-u">tom</span><span class="tw-k-d">~/projects</span><span class="tw-k-z">zsh</span></div>
       <div class="tw-k-out"><span style="color:#89b4fa">drwx</span> blog</div>
