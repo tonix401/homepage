@@ -1,5 +1,34 @@
 ## Techniques
 
+### Build
+
+#### Folder as a module
+
+A Vite plugin reads `open_folder/` at build time and serves it as a virtual module. The same plugin fails the build on a broken internal link and writes the Markdown as static HTML into `#root` for crawlers. [FilesConverterService.ts](https://github.com/tonix401/homepage/blob/main/src/services/FilesConverterService.ts) · [prerender.ts](https://github.com/tonix401/homepage/blob/main/src/services/prerender.ts)
+
+<img class="tk-img tk-small" src="techniques/open_folder.png" alt="open folder in real vscode">
+
+
+```ts
+{
+  name: "open-folder",
+  resolveId: (id) => (id === "virtual:open-folder-files" ? "\0" + id : undefined),
+  load: (id) => (id === "\0virtual:open-folder-files" ? `export default ${JSON.stringify(tree)}` : undefined),
+}
+```
+
+---
+
+#### SPA on GitHub Pages
+
+GitHub Pages serves `404.html` for any path it does not have. A copy of `index.html` under that name turns a stale URL into the app. [vite.config.ts](https://github.com/tonix401/homepage/blob/main/vite.config.ts)
+
+```ts
+closeBundle() { copyFileSync(resolve(outDir, "index.html"), resolve(outDir, "404.html")); }
+```
+
+---
+
 ### In the browser
 
 #### Files in the page
@@ -105,6 +134,8 @@ if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
 
 #### Load from lag
 
+<img class="tk-img tk-small" src="techniques/cpu.png" alt="CPU load in the bar">
+
 A page cannot read the machine's CPU. It can measure how late its own timer fires, which is how busy its main thread is. [systemStats.ts](https://github.com/tonix401/homepage/blob/main/src/utils/systemStats.ts)
 
 ```ts
@@ -154,35 +185,6 @@ The wallpaper cat's animation engine is plain ES2017, without `?.` or `??`. So t
 ```js
 var st = CatEngine.create(rig, "neutral");
 var frame = CatEngine.step(st, dt); // part matrices, paths and opacities
-```
-
----
-
-### Build
-
-#### Folder as a module
-
-A Vite plugin reads `open_folder/` at build time and serves it as a virtual module. The same plugin fails the build on a broken internal link and writes the Markdown as static HTML into `#root` for crawlers. [FilesConverterService.ts](https://github.com/tonix401/homepage/blob/main/src/services/FilesConverterService.ts) · [prerender.ts](https://github.com/tonix401/homepage/blob/main/src/services/prerender.ts)
-
-<img class="tk-img tk-small" src="techniques/open_folder.png" alt="open folder in real vscode">
-
-
-```ts
-{
-  name: "open-folder",
-  resolveId: (id) => (id === "virtual:open-folder-files" ? "\0" + id : undefined),
-  load: (id) => (id === "\0virtual:open-folder-files" ? `export default ${JSON.stringify(tree)}` : undefined),
-}
-```
-
----
-
-#### SPA on GitHub Pages
-
-GitHub Pages serves `404.html` for any path it does not have. A copy of `index.html` under that name turns a stale URL into the app. [vite.config.ts](https://github.com/tonix401/homepage/blob/main/vite.config.ts)
-
-```ts
-closeBundle() { copyFileSync(resolve(outDir, "index.html"), resolve(outDir, "404.html")); }
 ```
 
 <style>

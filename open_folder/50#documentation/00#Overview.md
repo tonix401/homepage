@@ -9,7 +9,7 @@ This website is a small Linux desktop in your browser. It grew out of my [VSCode
 
 Every app shows the same folder of files, the one you are reading right now. Nothing runs on a server: the whole site is static and built at build time.
 
-For the short version with pictures, see [tomweise.dev](../projects/tomweise.dev.md).
+For the short version with pictures, see [tomweise.dev](../projects/This Website.md).
 
 ---
 
