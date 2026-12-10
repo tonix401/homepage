@@ -15,7 +15,6 @@ export const configuration: OpenFolderPluginOptions = {
   menuItems: [
     { label: "Github", url: "https://github.com/tonix401" },
     { label: "Projects", file: "projects/Arch Desktop.md" },
-    { label: "Imprint", file: "legal/imprint.html" },
     { label: "Privacy Policy", file: "legal/privacy.html" },
   ],
   activities: [

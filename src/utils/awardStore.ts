@@ -56,7 +56,7 @@ export function awardGoals(): Goals {
   });
 }
 
-/** The site's HTML pages: the imprint and the privacy policy, for Fine print. */
+/** The site's HTML pages (the privacy policy), for Fine print. */
 function legalPages(): string[] {
   return flattenFiles(folderFiles)
     .filter((f) => f.type === "html")

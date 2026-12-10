@@ -7,7 +7,7 @@ repository. It does **not** cover the site's content, which is mine and is not
 licensed for reuse:
 
 - everything in [`open_folder/`](./open_folder) — the projects, work
-  experience, skills, imprint and privacy pages
+  experience, skills and privacy pages
 - everything in [`activities/`](./activities)
 - the images and videos in [`public/`](./public), including `og-image.png`
   and the project screenshots and demos

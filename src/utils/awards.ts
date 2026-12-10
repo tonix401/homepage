@@ -12,7 +12,7 @@
 
 /**
  * A progress award counts the distinct items seen in one of these. `pages`
- * has no award of its own: Fine print reads it for the legal pages.
+ * has no award of its own: Fine print reads it for the privacy policy.
  */
 export const AWARD_SETS = ["pages", "apps", "closed", "commands", "themes", "wallpapers", "languages"] as const;
 export type AwardSet = (typeof AWARD_SETS)[number];
@@ -50,7 +50,7 @@ export const AWARDS: readonly Award[] = [
   { id: "bell",          name: "Ding!",          description: "Ring the notification bell",              hint: "Anyone order pizza?",             stars: 1, secret: true },
   { id: "hello-world",   name: "Hello, World!",  description: "Ran figlet with hello world",             hint: "In a funky font",                 stars: 1, secret: true },
   { id: "window-cap",    name: "Too many",       description: "Open too many windows",                   hint: "I want mooore!",                  stars: 1, secret: true },
-  { id: "fine-print",    name: "Fine print",     description: "Read the legal pages",                    hint: "Uh, boring",                      stars: 1, secret: true },
+  { id: "fine-print",    name: "Fine print",     description: "Read the privacy policy",                 hint: "Uh, boring",                      stars: 1, secret: true },
   { id: "history",       name: "Archaeologist",  description: "Open the commit history",                 hint: "Don't blame me!",                 stars: 2, secret: true },
   { id: "rm-root",       name: "Sans français",  description: "Run rm -rf /",                            hint: "Do you speak french?",            stars: 2, secret: true },
   { id: "console",       name: "Inspector 2",    description: "Call award() in the browser's console",   hint: "Time for the big guns",           stars: 2, secret: true },
