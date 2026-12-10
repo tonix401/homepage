@@ -13,6 +13,7 @@ import { cursorAt, findEntry } from "../../../utils/fileManager";
 import { copyEntry, getTree, makeFolder, moveEntry, removeEntry } from "../../../utils/fileStore";
 import { parseCurl } from "../../../utils/curl";
 import { unlock } from "../../../utils/awardStore";
+import { ROOT_WIPE_MS, isRootWipe, rootWipeLines } from "../../../utils/rmRoot";
 import { formatUptime } from "../../../utils/browserInfo";
 import { sessionStart } from "../../../utils/sessionStart";
 import {
@@ -63,6 +64,33 @@ function imageAt(cwd: string, target: string) {
   if (node.kind === "folder" || path === null) return { error: "Is a directory" };
   if (node.type !== "image") return { error: "Unrecognized image format" };
   return { file: node };
+}
+
+/**
+ * `rm -rf /`: a bar that removes the French language pack over seven
+ * seconds, then the window closes. Ctrl+C stops it with the window kept.
+ */
+function wipeRoot(wait: (job: Promise<unknown>) => void, signal: AbortSignal, close: () => void) {
+  const out = printed();
+  const start = performance.now();
+  out.set(rootWipeLines(0));
+  wait(
+    new Promise<void>((resolve, reject) => {
+      const tick = window.setInterval(() => {
+        const elapsed = performance.now() - start;
+        out.set(rootWipeLines(elapsed));
+        if (elapsed < ROOT_WIPE_MS) return;
+        window.clearInterval(tick);
+        // Long enough to read the goodbye.
+        window.setTimeout(() => (signal.aborted ? reject(signal.reason) : (resolve(), unlock("rm-root"), close())), 800);
+      }, 100);
+      signal.addEventListener("abort", () => {
+        window.clearInterval(tick);
+        reject(signal.reason);
+      });
+    }),
+  );
+  return <CurlOutput out={out} />;
 }
 
 export const PROGRAMS: readonly Program[] = [
@@ -260,7 +288,8 @@ export const PROGRAMS: readonly Program[] = [
     name: "rm",
     summary: "remove files or folders",
     section: "Files",
-    run: ({ cwd, args, fail }) => {
+    run: ({ cwd, args, fail, wait, signal, close }) => {
+      if (isRootWipe(args)) return wipeRoot(wait, signal, close);
       // A folder needs no -r; -f still quiets a missing operand.
       const force = args.some((a) => a === "--force" || /^-[a-z]*f/.test(a));
       const targets = args.filter((a) => !a.startsWith("-"));
