@@ -112,6 +112,8 @@ In my free time I am also experimenting with different Linux distros. (ricing is
   <a href="projects/Wake PC.md" class="learnmore"><tv-card tilt="10" color="#52555c" image="projects/tinynator/tinynator.webp"></tv-card>Wake PC</a>
 </div>
 
+<br>
+
 ---
 
 <br>
