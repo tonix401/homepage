@@ -188,8 +188,8 @@ var frame = CatEngine.step(st, dt); // part matrices, paths and opacities
 ```
 
 <style>
-  .tk-img { display: block; width: 100%; max-width: 680px; height: auto; border: 1px solid #3c3c3c; border-radius: 8px; margin: 12px 0; }
-  .tk-small { max-width: 360px; }
+  .tk-img { display: block; max-width: min(100%, 680px); height: auto; border: 1px solid #3c3c3c; border-radius: 8px; margin: 12px 0; }
+  .tk-small { max-width: min(100%, 360px); }
   .vscode-md-area:has(.tk-img) h4 { font-size: 1.35em; margin-top: 1em; }
   .vscode-md-area:has(.tk-img) h3 { font-size: 1.9em; }
 </style>

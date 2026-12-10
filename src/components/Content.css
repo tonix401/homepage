@@ -187,8 +187,9 @@
    (`MarkdownImage`), so the page keeps their place while they load. This
    keeps the proportions when the column, or the page's own CSS, is narrower:
    a gif sized for a desktop page would otherwise set a phone's note
-   scrolling sideways. */
-.vscode-md-content img {
+   scrolling sideways. `:where` keeps the container out of the specificity,
+   so a page's own class (`.tk-small { max-width: 360px }`) still wins. */
+:where(.vscode-md-content) img {
   max-width: 100%;
   height: auto;
 }
