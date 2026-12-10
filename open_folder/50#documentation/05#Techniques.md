@@ -6,7 +6,7 @@
 
 A Vite plugin reads `open_folder/` at build time and serves it as a virtual module. The same plugin fails the build on a broken internal link and writes the Markdown as static HTML into `#root` for crawlers. [FilesConverterService.ts](https://github.com/tonix401/homepage/blob/main/src/services/FilesConverterService.ts) · [prerender.ts](https://github.com/tonix401/homepage/blob/main/src/services/prerender.ts)
 
-<img class="tk-img tk-small" src="techniques/open_folder.png" alt="open folder in real vscode">
+<img class="tk-img tk-small" src="techniques/open_folder.webp" alt="open folder in real vscode">
 
 
 ```ts
@@ -134,7 +134,7 @@ if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
 
 #### Load from lag
 
-<img class="tk-img tk-small" src="techniques/cpu.png" alt="CPU load in the bar">
+<img class="tk-img tk-small" src="techniques/cpu.webp" alt="CPU load in the bar">
 
 A page cannot read the machine's CPU. It can measure how late its own timer fires, which is how busy its main thread is. [systemStats.ts](https://github.com/tonix401/homepage/blob/main/src/utils/systemStats.ts)
 

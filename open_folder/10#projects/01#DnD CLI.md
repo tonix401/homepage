@@ -3,7 +3,7 @@
 ![TypeScript](ui/badges/typescript.svg)
 ![NodeJS](ui/badges/nodejs.svg)
 
-<video width="100%" controls loop muted preload="none" poster="projects/dndcli/thumbnail.png">
+<video width="100%" controls loop muted preload="none" poster="projects/dndcli/thumbnail.webp">
   <source src="projects/dndcli/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>

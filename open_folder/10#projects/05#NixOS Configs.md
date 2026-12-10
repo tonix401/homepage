@@ -6,7 +6,7 @@
 ![Quickshell](ui/badges/quickshell.svg)
 ![Kitty](ui/badges/kitty.svg)
 
-<video width="100%" controls loop muted preload="none" poster="projects/nixos/thumbnail.png">
+<video width="100%" controls loop muted preload="none" poster="projects/nixos/thumbnail.webp">
   <source src="projects/nixos/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>

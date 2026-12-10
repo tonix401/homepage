@@ -3,9 +3,9 @@
 A read-only VSCode, and the window the site opens on. The NixOS logo in the bar brings it back.
 
 <div class="cd-shots">
-<figure><img src="docs/hello.png" alt="Search for hello, one result in README.md"><figcaption><b>Search</b> · Ctrl+Shift+F</figcaption></figure>
-<figure><img src="docs/git.png" alt="The commit graph of this site's repository"><figcaption><b>Source Control</b> · this repo's commits</figcaption></figure>
-<figure><img src="docs/debug.png" alt="Run and Debug: there are no bugs on this website"><figcaption><b>Run and Debug</b> · DevTools in the page</figcaption></figure>
+<figure><img src="docs/hello.webp" alt="Search for hello, one result in README.md"><figcaption><b>Search</b> · Ctrl+Shift+F</figcaption></figure>
+<figure><img src="docs/git.webp" alt="The commit graph of this site's repository"><figcaption><b>Source Control</b> · this repo's commits</figcaption></figure>
+<figure><img src="docs/debug.webp" alt="Run and Debug: there are no bugs on this website"><figcaption><b>Run and Debug</b> · DevTools in the page</figcaption></figure>
 </div>
 
 ---

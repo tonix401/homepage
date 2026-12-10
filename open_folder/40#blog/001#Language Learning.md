@@ -33,7 +33,7 @@
 
 <br>
 
-<img width="200" src="general/bingqilin.png">
+<img width="200" src="general/bingqilin.webp">
 
 <style>
   .languages {

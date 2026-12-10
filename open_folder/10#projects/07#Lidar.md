@@ -6,7 +6,7 @@
 ![Claude](ui/badges/claude.svg)
 ![Git](ui/badges/git.svg)
 
-<video width="100%" controls loop muted preload="none" poster="projects/lidar/thumbnail.png">
+<video width="100%" controls loop muted preload="none" poster="projects/lidar/thumbnail.webp">
   <source src="projects/lidar/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>

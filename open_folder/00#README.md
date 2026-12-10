@@ -109,7 +109,7 @@ In my free time I am also experimenting with different Linux distros. (ricing is
   <a href="projects/Homelab.md" class="learnmore"><tv-card tilt="-10" color="#4c5058" video="ui/tv/homelab.mp4"></tv-card>Homelab</a>
   <a href="projects/Monster Counterr.md" class="learnmore"><tv-card tilt="15" color="#666462" video="ui/tv/monster-counterr.mp4"></tv-card>Monster Counterr</a>
   <a href="projects/DnD CLI.md" class="learnmore"><tv-card tilt="-12" color="#5f6168" video="ui/tv/dndcli.mp4"></tv-card>DnD CLI</a>
-  <a href="projects/Wake PC.md" class="learnmore"><tv-card tilt="10" color="#52555c" image="projects/tinynator/tinynator.jpg"></tv-card>Wake PC</a>
+  <a href="projects/Wake PC.md" class="learnmore"><tv-card tilt="10" color="#52555c" image="projects/tinynator/tinynator.webp"></tv-card>Wake PC</a>
 </div>
 
 ---

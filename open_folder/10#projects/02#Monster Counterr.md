@@ -7,7 +7,7 @@
 ![Git](ui/badges/git.svg)
 ![GitHub Copilot](ui/badges/copilot-black.svg)
 
-<video width="100%" controls loop muted preload="none" poster="projects/monster_counterr/thumbnail.png">
+<video width="100%" controls loop muted preload="none" poster="projects/monster_counterr/thumbnail.webp">
   <source src="projects/monster_counterr/demo.mp4" type="video/mp4">
   Your browser does not support the video tag.
 </video>

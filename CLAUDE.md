@@ -1447,8 +1447,8 @@ Note: `documentation/CONFIGURATION.md` does not exist in this fork; skip it.
 
 ### Demo videos (`public/projects/arch/`, `public/projects/nixos/`)
 
-Each is a `demo.mp4` plus a `thumbnail.png`, embedded in its project page as
-`<video … poster="projects/nixos/thumbnail.png"><source src="projects/nixos/demo.mp4">`. The NixOS one is the live
+Each is a `demo.mp4` plus a `thumbnail.webp`, embedded in its project page as
+`<video … poster="projects/nixos/thumbnail.webp"><source src="projects/nixos/demo.mp4">`. The NixOS one is the live
 desktop recorded on a virtual 1920×1080 output (72 s, 60 fps, 12.6 MB), so none of the author's own windows
 are filmed; the bar's streamer mode masks the network name and user@host in it. How to re-record it, and
 what it changes on the author's session, is in the knowledge vault: `reference/Recording the Desktop on a
