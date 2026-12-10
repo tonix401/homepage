@@ -101,7 +101,10 @@ if (!values.internal) {
     if (typeof status === "number" && status < 400) continue;
     const gone = status === 404 || status === 410;
     if (gone) broken++;
-    for (const { file, line } of places.get(url)!) report(gone ? "error" : "warning", file, line, `${url} answered ${status}`);
+    // One report per address, on its first place; the others are named in it.
+    const [first, ...rest] = places.get(url)!;
+    const also = rest.length ? ` (also ${rest.map((p) => `${p.file}:${p.line}`).join(", ")})` : "";
+    report(gone ? "error" : "warning", first.file, first.line, `${url} answered ${status}${also}`);
   }
   console.log(`\n${places.size} external addresses checked`);
 }
