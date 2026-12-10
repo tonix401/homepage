@@ -12,6 +12,7 @@ import { branch, commits } from "virtual:git-log";
 import { cursorAt, findEntry } from "../../../utils/fileManager";
 import { copyEntry, getTree, makeFolder, moveEntry, removeEntry } from "../../../utils/fileStore";
 import { parseCurl } from "../../../utils/curl";
+import { unlock } from "../../../utils/awardStore";
 import { formatUptime } from "../../../utils/browserInfo";
 import { sessionStart } from "../../../utils/sessionStart";
 import {
@@ -404,7 +405,10 @@ export const PROGRAMS: readonly Program[] = [
     name: "donut",
     summary: "print a spinning ASCII donut",
     section: "Viewing",
-    run: () => <Donut />,
+    run: () => {
+      unlock("donut");
+      return <Donut />;
+    },
   },
   {
     name: "jizi",

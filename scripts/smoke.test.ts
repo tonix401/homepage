@@ -114,6 +114,17 @@ describe.runIf(runs)("the built site in Chromium", () => {
     expect(errors).toEqual([]);
   });
 
+  it("toasts an award, and the toast opens the Awards page", async () => {
+    await browser.evaluate(`document.querySelector('[aria-label="Notifications"]').click()`);
+    await browser.waitFor(`[...document.querySelectorAll(".award-toast")].some((t) => t.innerText.includes("Ding!"))`);
+    expect(await browser.evaluate<boolean>(`document.querySelector(".award-toasts").matches(":popover-open")`)).toBe(true);
+    await browser.evaluate(`document.querySelector(".award-toast").click()`);
+    await browser.waitFor(`document.querySelector("award-list .aw-card.aw-earned")`, 10_000);
+    // Being on the page is an award of its own.
+    await browser.waitFor(`[...document.querySelectorAll(".award-toast")].some((t) => t.innerText.includes("Trophy cabinet"))`);
+    expect(errors).toEqual([]);
+  });
+
   it("loads on a phone without errors", async () => {
     await browser.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
     await browser.send("Page.navigate", { url: `${url}?phone` });

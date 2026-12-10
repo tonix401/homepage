@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type MouseEvent
 import "./ArchDesktop.css";
 import { Waybar } from "./Waybar";
 import { Launcher } from "./Launcher";
+import { AwardToasts } from "./AwardToasts";
 import { type WorkspaceLanguage } from "../utils/desktop";
 import { type Point } from "../utils/menuPlacement";
 import { type AppId } from "../apps/ids";
@@ -29,6 +30,8 @@ interface ArchDesktopProps {
   onLaunch: (app: AppId, arg: string | null) => void;
   /** The bar's Arch mark: the editor, maximized, on its default page. */
   onHome: () => void;
+  /** An award toast was clicked: the Awards page. */
+  onOpenAwards: () => void;
   focusedIcon: string | null;
   focusedTitle: string | null;
   /** True when this workspace holds no windows: the bar's launcher segment pulses. */
@@ -55,6 +58,7 @@ export function ArchDesktop({
   onLanguageChange,
   onLaunch,
   onHome,
+  onOpenAwards,
   focusedIcon,
   focusedTitle,
   empty,
@@ -82,7 +86,7 @@ export function ArchDesktop({
   const openOnBackground = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target;
     if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
-    if (target.closest(".arch-column, .waybar, dialog")) return;
+    if (target.closest(".arch-column, .waybar, dialog, .award-toasts")) return;
     event.preventDefault();
     setLauncherAt({ x: event.clientX, y: event.clientY });
   };
@@ -116,6 +120,7 @@ export function ArchDesktop({
         onLaunch={onLaunch}
         onClose={closeLauncher}
       />
+      <AwardToasts onOpen={onOpenAwards} />
     </div>
   );
 }

@@ -1,0 +1,80 @@
+/*
+ * Award toasts: mako's look, a bordered card in the theme's primary under the
+ * bar's right end. The stack is a popover, so the UA gives it a border, a
+ * background and a centred box; all of that is taken back here.
+ */
+.award-toasts {
+  position: fixed;
+  inset: 50px 12px auto auto;
+  width: min(320px, calc(100vw - 24px));
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.award-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid var(--theme-primary);
+  border-radius: 12px;
+  background: var(--theme-surface-lowest);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: var(--theme-on-surface);
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+  animation: award-toast-in 0.25s ease-out;
+}
+
+.award-toast:hover {
+  background: color-mix(in srgb, var(--theme-primary) 14%, var(--theme-surface-lowest));
+}
+
+.award-toast-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--theme-primary);
+}
+
+.award-toast-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.award-toast-label {
+  font-size: 11px;
+  color: var(--theme-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.award-toast-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes award-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .award-toast {
+    animation: none;
+  }
+}

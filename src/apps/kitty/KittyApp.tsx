@@ -55,6 +55,7 @@ import { COMMAND_NAMES, PROGRAMS, findProgram } from "./programs";
 import { help } from "../../utils/shellCommands";
 import { APP_ICONS } from "../icons";
 import { type AppRenderProps } from "../types";
+import { see, unlock } from "../../utils/awardStore";
 
 /**
  * What a prompt shows besides the folder: the time it was drawn, and whether
@@ -218,6 +219,7 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
       return next(shell.prompt.ok);
     }
     const found = findProgram(command);
+    if (found) see("commands", found.name);
     if (!found) {
       append({ ...block, output: <Lines lines={[line(`zsh: command not found: ${command}`)]} /> }, 1);
       return next(false);
@@ -271,6 +273,7 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (!event.ctrlKey || event.key !== "c" || window.getSelection()?.toString()) return;
       event.preventDefault();
+      unlock("ctrl-c");
       busy.status.failed = true;
       busy.controller.abort();
       setBlocks((b) => b?.map((x) => (x.id === busy.block ? { ...x, aborted: true } : x)) ?? b);

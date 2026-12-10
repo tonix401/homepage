@@ -16,6 +16,7 @@
  * editor's panel reads the same status through `useSyncExternalStore`.
  */
 import type { Eruda } from "eruda";
+import { unlock } from "./awardStore";
 
 /** `open` and `hidden` are both running: hiding keeps the console's history. */
 export type DebuggerStatus = "idle" | "starting" | "open" | "hidden" | "failed";
@@ -186,6 +187,7 @@ export async function startDebugging(): Promise<void> {
     highlightOnHoverOnly(eruda);
     eruda.show("elements");
     setStatus("open");
+    unlock("debugger");
   } catch (error) {
     // The chunk failed to load, most likely offline or after a redeploy.
     console.error("Could not start Eruda", error);

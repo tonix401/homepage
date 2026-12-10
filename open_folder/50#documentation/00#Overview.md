@@ -22,6 +22,10 @@ For the short version with pictures, see [tomweise.dev](../projects/This Website
 
 - [Techniques](Techniques.md): the tricks worth copying, from the window strip and the URL state to sandboxed previews, with snippets
 
+#### Just for fun
+
+- [Awards](../Awards.md): trophies for the secrets you find on this desktop
+
 ---
 
 #### Tips

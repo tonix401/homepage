@@ -1297,6 +1297,40 @@ knowledge base, with the code. Test it in a real browser, and after an edit
 `location.reload()`: navigating to the same hash URL keeps the old scene
 running.
 
+### Awards (`src/utils/awards.ts`, `awardStore.ts`)
+
+Trophies for exploring, shown on `Awards.md` (beside the README) and announced by a
+toast. `awards.ts` is pure: the `AWARDS` table and the reducers (`unlock`,
+`see`). A progress award names a set (`pages`, `apps`, `commands`, `themes`,
+`wallpapers`, `languages`) and is earned when the set holds its whole goal.
+A secret one shows its name and its `hint` until earned. `completionist` comes
+with the last of the others.
+
+`awardStore.ts` keeps the visitor's state in `localStorage`
+(`homepage.awards.v1`), so awards outlast the visit. Readers subscribe as they
+do to the debugger. The goals are built from the real lists (`PROGRAMS`,
+`APP_IDS`, `THEME_IDS`, the built tree), so a new command or page raises the
+count by itself. They are built on first use, not at import, because the kitty
+programs import the store and the cycle would otherwise hit `PROGRAMS` before
+it exists.
+
+Adding an award is a row in `AWARDS` plus one `unlock("id")` where it happens.
+Pages, apps and kitty programs on screen are counted in `App`'s desktop
+effect (`earnFromDesktop`), not in each app. Kdenlive's arg moves while it
+plays, so it does not count as reading a page.
+
+- **The page is markdown, not HTML.** An `.html` page runs in a null-origin
+  sandboxed iframe and cannot read `localStorage`. `<award-list>`
+  (`src/components/award-list.ts`) is a custom element like `<url-state>`, so it
+  reads the store directly. It ignores the copy inside `.prerender`, or
+  every first load would earn Trophy cabinet.
+- **The toast** (`AwardToasts.tsx`) is a manual popover, so it paints over a
+  maximized window and the launcher's modal dialog. It is shown again for each
+  card, which puts it back on top. Clicking it opens the Awards page in the
+  focused editor or a new one. The chime is the bell's (`src/utils/chime.ts`),
+  and stays quiet before the visitor's first click or key, since a context
+  started then would be suspended for good.
+
 ### Build output
 
 `vite.config.ts` splits the bundle so that no chunk passes Vite's 500 kB

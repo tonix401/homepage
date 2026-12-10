@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import "./Imv.css";
 import { useTree } from "../../utils/fileStore";
+import { unlock } from "../../utils/awardStore";
 import { SCALING_MODES, type ScalingMode, fitScale, imagesBeside, overlayText } from "../../utils/imv";
 import { WindowButtons } from "../../components/WindowButtons";
 import { type AppRenderProps } from "../types";
@@ -87,6 +88,12 @@ export function ImvApp({ arg, focused, maximized, handle }: AppRenderProps) {
   // What the listeners below need of the latest render, without re-binding
   // them on every pan.
   const live = useRef({ images, index, scale, arg, handle });
+  // Dizzy: Ctrl+R four times, round to where it started.
+  const lastRotation = useRef(view.rotation);
+  useEffect(() => {
+    if (lastRotation.current === 270 && view.rotation === 0) unlock("spin");
+    lastRotation.current = view.rotation;
+  }, [view.rotation]);
   useEffect(() => {
     live.current = { images, index, scale, arg, handle };
   });

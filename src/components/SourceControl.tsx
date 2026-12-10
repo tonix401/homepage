@@ -4,10 +4,11 @@
  * commit, newest first. They are read from git at build time
  * (`src/services/gitLog.ts`), and each opens its page on GitHub in a new tab.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { branch, commits, repoUrl } from "virtual:git-log";
 import type { Commit } from "../services/gitLog";
 import { timeAgo } from "../utils/timeAgo";
+import { unlock } from "../utils/awardStore";
 import "./SourceControl.css";
 
 interface SourceControlProps {
@@ -61,6 +62,7 @@ function CommitRow({ commit, index }: { commit: Commit; index: number }) {
 
 export function SourceControl({ title }: SourceControlProps) {
   const [graphOpen, setGraphOpen] = useState(true);
+  useEffect(() => unlock("history"), []);
 
   return (
     <div className="vscode-scm">

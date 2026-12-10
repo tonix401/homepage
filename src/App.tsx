@@ -34,7 +34,12 @@ import {
   saveTheme,
 } from "./themes/theme";
 import { loadSubject, saveSubject } from "./themes/subjects";
-import { defaultTheme } from "virtual:open-folder-config";
+import { defaultFile, defaultTheme } from "virtual:open-folder-config";
+import { awardsPage, see, unlock } from "./utils/awardStore";
+import { isNight, shownPages } from "./utils/awards";
+import { parseArg } from "./utils/shell";
+import { getTree, subscribe as subscribeTree } from "./utils/fileStore";
+import { flattenFiles } from "./utils/search";
 
 // Before the first render, so the first theme is applied to registered colours.
 registerThemeProperties();
@@ -51,6 +56,24 @@ function normalize(desktop: Desktop): Desktop {
     windows[id] = arg === window.arg ? window : { ...window, arg };
   }
   return { ...desktop, windows };
+}
+
+/**
+ * What the desktop on screen earns: its pages, apps and kitty programs, and
+ * Too many windows when a window opened and pushed another out — `openWindow`
+ * is the only change that adds a window and drops one in the same step.
+ */
+function earnFromDesktop(before: Desktop, after: Desktop) {
+  const windows = Object.values(after.windows);
+  see("pages", ...shownPages(windows, defaultFile));
+  see("apps", ...windows.map((w) => w.app));
+  see(
+    "commands",
+    ...windows.flatMap((w) => (w.app === "kitty" ? (parseArg(w.arg)?.program ?? []) : [])),
+  );
+  const added = windows.some((w) => !before.windows[w.id]);
+  const dropped = Object.keys(before.windows).some((id) => !after.windows[id]);
+  if (added && dropped) unlock("window-cap");
 }
 
 /**
@@ -72,9 +95,28 @@ function App() {
   useLayoutEffect(() => {
     applyTheme(theme);
     saveTheme(theme);
+    see("themes", theme);
   }, [theme]);
 
-  useEffect(() => saveSubject(subject), [subject]);
+  useEffect(() => {
+    saveSubject(subject);
+    see("wallpapers", subject);
+  }, [subject]);
+
+  useEffect(() => see("languages", desktop.language), [desktop.language]);
+
+  useEffect(() => {
+    if (isNight(new Date())) unlock("night-owl");
+  }, []);
+
+  // Gift: a file of the visitor's own, from curl or a drop, in any app.
+  useEffect(() => {
+    const check = () => {
+      if (flattenFiles(getTree()).some((f) => f.added)) unlock("upload");
+    };
+    check();
+    return subscribeTree(check);
+  }, []);
 
   // Only once the first theme is on screen: turned on any earlier, the page
   // would fade in from the registered defaults on every load. Two frames, so
@@ -105,6 +147,7 @@ function App() {
     saveDesktop(desktop);
     const hash = `#${encodeDesktop(desktop)}`;
     const mode = fromHistory.current ? "replace" : historyMode(shown.current, desktop);
+    if (!fromHistory.current) earnFromDesktop(shown.current, desktop);
     fromHistory.current = false;
     shown.current = desktop;
     if (window.location.hash === hash) return;
@@ -159,6 +202,18 @@ function App() {
           ? setArg(current, window.id, null)
           : openWindow(current, { app: DEFAULT_APP, arg: null });
       return setFullscreen(next, true);
+    });
+  }, []);
+
+  /** An award toast: the Awards page, in the focused editor or a new one. */
+  const handleOpenAwards = useCallback(() => {
+    const page = awardsPage();
+    if (!page) return;
+    setDesktop((current) => {
+      const window = focusedWindow(current);
+      return window?.app === DEFAULT_APP
+        ? setArg(current, window.id, page)
+        : openWindow(current, { app: DEFAULT_APP, arg: page });
     });
   }, []);
 
@@ -264,6 +319,7 @@ function App() {
       onLanguageChange={handleLanguageChange}
       onLaunch={handleLaunch}
       onHome={handleHome}
+      onOpenAwards={handleOpenAwards}
       focusedIcon={focused ? windowIcon(focused.app, focused.arg) : null}
       focusedTitle={focused ? APPS[focused.app].title(focused.arg) : null}
       empty={windows.length === 0}

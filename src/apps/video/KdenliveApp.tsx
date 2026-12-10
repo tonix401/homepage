@@ -28,6 +28,7 @@ import { type AppRenderProps } from "../types";
 import { ProjectBin } from "./ProjectBin";
 import { Timeline } from "./Timeline";
 import { scrubHandlers } from "./scrub";
+import { unlock } from "../../utils/awardStore";
 
 const MENUS = ["File", "Edit", "View", "Media", "Sequence", "Tool", "Monitor", "Markers", "Settings", "Help"];
 const LAYOUTS = ["Logging", "Editing", "Audio", "Effects", "Color"];
@@ -96,6 +97,9 @@ export function KdenliveApp({ arg, focused, maximized, handle }: AppRenderProps)
   // rate plays backwards, and ◀◀ / ▶▶ double it in their direction.
   const [rate, setRate] = useState(0);
   const playing = rate !== 0;
+  useEffect(() => {
+    if (Math.abs(rate) === MAX_RATE) unlock("shuttle");
+  }, [rate]);
 
   // A file opened from outside the timeline — a link followed in the monitor,
   // a restored session — puts the playhead at the start of its clip. Adjusted

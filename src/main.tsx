@@ -5,6 +5,7 @@ import "./components/tv-card";
 import "./components/infra-diagram";
 import "./components/lang-flag";
 import "./components/url-state";
+import "./components/award-list";
 import App from "./App.tsx";
 import { recordSessionStart } from "./utils/sessionStart";
 import { loadAddedFiles } from "./utils/fileStore";
