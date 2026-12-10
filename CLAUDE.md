@@ -758,7 +758,7 @@ the open folder, which plays the home directory (`~`, or `/home/tom`).
   magenta picture (an SVG its own mark), a `.txt` its text icon. The OS glyph and the
   git, nix-shell and toolchain modules are cut. The arrows are CSS, as the Waybar's are — kitty
   draws its powerline separators itself rather than from the font, too.
-- **A new shell runs fastfetch** and leaves a prompt under it. A window opened
+- **A new shell runs `help`** and leaves a prompt under it. A window opened
   on btop or jīzǐ greets you when you quit, not underneath.
 - **The prompt is a real `<input>`**, focused (`preventScroll`) while the
   window has focus and blurred when another takes it. It is unmounted while a

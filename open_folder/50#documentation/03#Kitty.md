@@ -1,6 +1,6 @@
 ## kitty
 
-kitty is a terminal with a small shell over this site's files. Your home folder `~` (`/home/tom`) is the site's folder. A new window greets you with fastfetch.
+kitty is a terminal with a small shell over this site's files. Your home folder `~` (`/home/tom`) is the site's folder. A new window greets you with `help`, the list of every command.
 
 Type `help` for every command, and `man <command>` for its manual.
 

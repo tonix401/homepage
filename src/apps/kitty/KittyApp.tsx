@@ -1,7 +1,7 @@
 /**
  * kitty, the terminal, running a shell over the open folder. A new window
- * runs fastfetch and leaves a prompt under it; every command it knows is in
- * `programs/index.tsx`, and `help` lists them.
+ * runs `help`, which lists every command it knows (`programs/index.tsx`),
+ * and leaves a prompt under it.
  *
  * A command either prints into the scrollback, or — btop and jīzǐ — takes the
  * window over until it is quit with `q`, as a real terminal's alternate
@@ -52,7 +52,7 @@ import {
 } from "../../utils/shell";
 import { Lines, Segments } from "./Lines";
 import { COMMAND_NAMES, PROGRAMS, findProgram } from "./programs";
-import { Fastfetch } from "./programs/fastfetch";
+import { help } from "../../utils/shellCommands";
 import { APP_ICONS } from "../icons";
 import { type AppRenderProps } from "../types";
 
@@ -100,9 +100,10 @@ const ELEMENT_ROWS = 16;
 
 const freshPrompt = (ok = true): PromptState => ({ ok, time: promptTime(new Date()) });
 
-/** What a new shell shows first, as Tom's own shell does on opening. */
+/** What a new shell shows first: `help`, so a visitor sees what there is to type. */
 function greeting(id: number): Block {
-  return { id, cwd: "", prompt: freshPrompt(), input: "fastfetch", output: <Fastfetch />, rows: PROMPT_ROWS + ELEMENT_ROWS };
+  const lines = help(PROGRAMS);
+  return { id, cwd: "", prompt: freshPrompt(), input: "help", output: <Lines lines={lines} />, rows: PROMPT_ROWS + lines.length };
 }
 
 /** A powerline arrow, from one segment's fill into the next one's. */
