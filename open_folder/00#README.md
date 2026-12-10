@@ -14,6 +14,7 @@
     color: #fff;
     text-decoration: none;
     font-weight: 600;
+    font-size: 1.15em;
     text-align: center;
   }
   tv-card {
@@ -39,17 +40,28 @@
     white-space: nowrap;
     transform: rotate(-20deg);
   }
-  .rss {
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 44px;
+  }
+  .contact a {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 6px;
-    color: #f29d38;
+    color: var(--theme-primary, #4fc1ff);
     text-decoration: none;
     font-weight: 600;
+    font-size: 1.15em;
   }
-  .rss:hover {
+  .contact a:hover {
     text-decoration: underline;
+  }
+  .contact svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
   }
   #tom-title-text {
     position: relative;
@@ -102,4 +114,10 @@ In my free time I am also experimenting with different Linux distros. (ricing is
 
 ---
 
-<a href="/rss.xml" class="rss" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="19" r="2.5"/><path d="M2.5 9.5v3.2a8.8 8.8 0 0 1 8.8 8.8h3.2A12 12 0 0 0 2.5 9.5Zm0-6.5v3.2a15.3 15.3 0 0 1 15.3 15.3H21A18.5 18.5 0 0 0 2.5 3Z"/></svg>RSS Feed</a>
+<br>
+
+<div class="contact">
+<a href="/rss.xml" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="19" r="2.5"/><path d="M2.5 9.5v3.2a8.8 8.8 0 0 1 8.8 8.8h3.2A12 12 0 0 0 2.5 9.5Zm0-6.5v3.2a15.3 15.3 0 0 1 15.3 15.3H21A18.5 18.5 0 0 0 2.5 3Z"/></svg>RSS Feed</a>
+<a href="mailto:mail@tomweise.dev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3z"/><path d="m3 5 9 8 9-8"/></svg>EMail</a>
+<a href="Awards.md"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14M8.2 13.9 7 23l5-3 5 3-1.2-9.1"/></svg>Awards</a>
+</div>
