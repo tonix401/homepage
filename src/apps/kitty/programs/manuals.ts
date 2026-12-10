@@ -99,6 +99,7 @@ export const MANUALS: Readonly<Record<string, Manual>> = {
     options: [
       ["← →", "previous, next image"],
       ["+ -", "zoom"],
+      ["Ctrl+R", "rotate 90° clockwise"],
       ["d", "overlay"],
       ["q", "quit"],
     ],
