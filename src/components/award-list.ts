@@ -46,29 +46,44 @@ function starRow(stars: number): HTMLElement {
   return row;
 }
 
-function card(award: Award, state: AwardState): HTMLElement {
-  const earned = state.unlocked[award.id] !== undefined;
-  const hidden = award.secret && !earned;
-  const li = el("li", `aw-card${earned ? " aw-earned" : ""}`);
+/**
+ * A card, built once and brought up to date by `update`: kept, not rebuilt,
+ * so a ring whose progress moves slides there from where it was.
+ */
+function card(award: Award): { li: HTMLElement; update: (state: AwardState) => void } {
+  const li = el("li", "aw-card");
   // The symbol in a circle, its difficulty under it.
   const badge = el("div", "aw-badge");
   const circle = el("span", "aw-circle");
-  circle.append(icon(earned || !award.secret ? AWARD_ICON : LOCK_ICON));
   badge.append(circle, starRow(award.stars));
   const body = el("div", "aw-body");
-  const desc = hidden ? (award.hint ?? "") : award.description;
+  const desc = el("span", "aw-desc");
   // One line each; the full text in a tooltip when it is cut short.
-  body.append(el("span", "aw-name", award.name), el("span", "aw-desc", desc));
-  li.title = `${award.name}\n${desc}`;
-  if (award.set && !earned) {
-    const { done, total } = progress(state, award.set, awardGoals());
-    // The circle is the bar: a ring that fills to the share done.
-    circle.classList.add("aw-ring");
-    circle.style.setProperty("--p", String(total ? (done / total) * 100 : 0));
-    body.append(el("span", "aw-count", `${done} / ${total}`));
-  }
+  body.append(el("span", "aw-name", award.name), desc);
+  const count = el("span", "aw-count");
   li.append(badge, body);
-  return li;
+  let shown: string | null = null;
+
+  const update = (state: AwardState) => {
+    const earned = state.unlocked[award.id] !== undefined;
+    const text = award.secret && !earned ? (award.hint ?? "") : award.description;
+    li.classList.toggle("aw-earned", earned);
+    desc.textContent = text;
+    li.title = `${award.name}\n${text}`;
+    const path = earned || !award.secret ? AWARD_ICON : LOCK_ICON;
+    if (path !== shown) circle.replaceChildren(icon(path));
+    shown = path;
+    // The circle is the bar: a ring that fills to the share done.
+    const set = earned ? undefined : award.set;
+    circle.classList.toggle("aw-ring", set !== undefined);
+    if (set) {
+      const { done, total } = progress(state, set, awardGoals());
+      circle.style.setProperty("--p", String(total ? (done / total) * 100 : 0));
+      count.textContent = `${done} / ${total}`;
+      body.append(count);
+    } else count.remove();
+  };
+  return { li, update };
 }
 
 class AwardList extends HTMLElement {
@@ -78,8 +93,9 @@ class AwardList extends HTMLElement {
     // The crawlers' copy of every page (`prerender.ts`) is in the document
     // until React replaces it, and is no visit to the Awards page.
     if (this.closest(".prerender")) return;
-    this.render();
-    this.stop = subscribeAwards(() => this.render());
+    const update = this.build();
+    update();
+    this.stop = subscribeAwards(update);
     unlock("cabinet");
   }
 
@@ -88,19 +104,32 @@ class AwardList extends HTMLElement {
     this.stop = null;
   }
 
-  private render() {
-    const state = awardState();
+  /** Lays the page out once; what it returns redraws it from the store. */
+  private build(): () => void {
+    const updates: ((state: AwardState) => void)[] = [];
     // Each group's title with how many of it are earned, on the right.
     const section = (title: string, awards: Award[]) => {
       const head = el("div", "aw-head");
-      const earned = awards.filter((a) => state.unlocked[a.id] !== undefined).length;
-      head.append(el("h3", "aw-section", title), el("span", "aw-total", `${earned} / ${awards.length}`));
+      const total = el("span", "aw-total");
+      head.append(el("h3", "aw-section", title), total);
       const list = el("ul", "aw-grid");
-      for (const award of awards) list.append(card(award, state));
+      for (const award of awards) {
+        const { li, update } = card(award);
+        list.append(li);
+        updates.push(update);
+      }
+      updates.push((state) => {
+        const earned = awards.filter((a) => state.unlocked[a.id] !== undefined).length;
+        total.textContent = `${earned} / ${awards.length}`;
+      });
       return [head, list];
     };
     const { progress: counted, single } = awardSections();
     this.replaceChildren(...section("Progress", counted), ...section("Unlocks", single));
+    return () => {
+      const state = awardState();
+      for (const update of updates) update(state);
+    };
   }
 }
 

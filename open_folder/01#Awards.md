@@ -24,8 +24,8 @@ award-list .aw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 
 .aw-name { font-weight: 600; }
 .aw-desc, .aw-count { font-size: 0.85em; opacity: 0.8; }
 @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
-.aw-ring { position: relative; border-color: transparent; }
-.aw-ring::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--theme-primary, #4fc1ff) calc(var(--p) * 1%), color-mix(in srgb, currentColor 35%, transparent) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px)); animation: aw-ring-fill 1.6s ease-out both; }
+.aw-ring { position: relative; border-color: transparent; transition: --p 1.2s ease-out; animation: aw-ring-fill 1.6s ease-out backwards; }
+.aw-ring::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--theme-primary, #4fc1ff) calc(var(--p) * 1%), color-mix(in srgb, currentColor 35%, transparent) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px)); }
 @keyframes aw-ring-fill { from { --p: 0; } }
-@media (prefers-reduced-motion: reduce) { .aw-ring::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .aw-ring { transition: none; animation: none; } }
 </style>
