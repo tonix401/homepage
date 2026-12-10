@@ -32,9 +32,9 @@ describe("imageSize", () => {
 });
 
 describe("videoAspect", () => {
-  it("takes the first source the build knows, then the poster", () => {
-    expect(videoAspect(["gone.mp4", "clip.mp4", "poster.webp"], sizes)).toBe("1920 / 1080");
-    expect(videoAspect([undefined, "poster.webp"], sizes)).toBe("4 / 3");
+  it("takes the first file the build knows: the poster, then the sources", () => {
+    expect(videoAspect(["poster.webp", "clip.mp4"], sizes)).toBe("4 / 3");
+    expect(videoAspect([undefined, "gone.mp4", "clip.mp4"], sizes)).toBe("1920 / 1080");
     expect(videoAspect(["gone.mp4"], sizes)).toBeNull();
   });
 });

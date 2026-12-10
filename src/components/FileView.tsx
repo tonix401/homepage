@@ -149,12 +149,16 @@ function MarkdownImage(props: React.ComponentProps<"img"> & ExtraProps) {
   return <img {...img} {...imageSize(props.src, props.width, props.height, sizes)} />;
 }
 
-/** A video with its proportions from the start: the size of its file, or else its poster's. */
+/**
+ * A video with its proportions from the start: its poster's, which is what
+ * shows until it plays, else the size of its file. A poster cut to other
+ * proportions than the video would otherwise sit in bars inside the box.
+ */
 function MarkdownVideo({ node, style, ...props }: React.ComponentProps<"video"> & ExtraProps) {
   const sources = (node?.children ?? []).flatMap((child) =>
     child.type === "element" && child.tagName === "source" ? [String(child.properties.src ?? "")] : [],
   );
-  const aspect = videoAspect([props.src, ...sources, props.poster], sizes);
+  const aspect = videoAspect([props.poster, props.src, ...sources], sizes);
   return <video {...props} style={aspect ? { aspectRatio: aspect, ...style } : style} />;
 }
 

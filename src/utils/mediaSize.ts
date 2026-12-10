@@ -43,7 +43,7 @@ export function imageSize(
   return {};
 }
 
-/** A video's `aspect-ratio`, from its first source the build knows, else its poster's. */
+/** A video's `aspect-ratio`: that of the first of `srcs` (its poster, then its sources) the build knows. */
 export function videoAspect(srcs: readonly (string | undefined)[], sizes: Readonly<Record<string, Size>>): string | null {
   for (const src of srcs) {
     const size = src ? sizes[mediaKey(src)] : undefined;
