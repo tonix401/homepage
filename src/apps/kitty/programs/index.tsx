@@ -416,6 +416,20 @@ export const PROGRAMS: readonly Program[] = [
     run: ({ close }) => close(),
   },
   {
+    name: "fullscreen",
+    summary: "toggle the browser's fullscreen mode",
+    section: "Shell",
+    // Runs inside the Enter keypress, which is the user gesture the browser
+    // asks for. A refusal rejects, which `wait` turns into a red prompt.
+    run: ({ wait, fail }) => {
+      if (!document.fullscreenEnabled) {
+        fail();
+        return [line("fullscreen: this browser does not allow it")];
+      }
+      wait(document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+    },
+  },
+  {
     name: "fastfetch",
     featured: true,
     aliases: ["neofetch", "ff"],

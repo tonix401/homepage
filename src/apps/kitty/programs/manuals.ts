@@ -141,6 +141,10 @@ export const MANUALS: Readonly<Record<string, Manual>> = {
     synopsis: ["exit"],
     description: ["Closes this window."],
   },
+  fullscreen: {
+    synopsis: ["fullscreen"],
+    description: ["Puts the browser in fullscreen, or takes it out again. Esc leaves it too."],
+  },
   fastfetch: {
     synopsis: ["fastfetch"],
     description: [
