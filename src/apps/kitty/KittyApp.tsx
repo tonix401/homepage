@@ -52,7 +52,7 @@ import {
 } from "../../utils/shell";
 import { Lines, Segments } from "./Lines";
 import { COMMAND_NAMES, PROGRAMS, findProgram } from "./programs";
-import { help } from "../../utils/shellCommands";
+import { HelpBlocks } from "./HelpBlocks";
 import { APP_ICONS } from "../icons";
 import { type AppRenderProps } from "../types";
 import { see, unlock } from "../../utils/awardStore";
@@ -103,8 +103,14 @@ const freshPrompt = (ok = true): PromptState => ({ ok, time: promptTime(new Date
 
 /** What a new shell shows first: `help`, so a visitor sees what there is to type. */
 function greeting(id: number): Block {
-  const lines = help(PROGRAMS);
-  return { id, cwd: "", prompt: freshPrompt(), input: "help", output: <Lines lines={lines} />, rows: PROMPT_ROWS + lines.length };
+  return {
+    id,
+    cwd: "",
+    prompt: freshPrompt(),
+    input: "help",
+    output: <HelpBlocks commands={PROGRAMS} />,
+    rows: PROMPT_ROWS + ELEMENT_ROWS,
+  };
 }
 
 /** A powerline arrow, from one segment's fill into the next one's. */

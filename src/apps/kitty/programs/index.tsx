@@ -34,7 +34,6 @@ import {
   cd,
   date,
   file,
-  help,
   history,
   ls,
   man,
@@ -42,6 +41,7 @@ import {
   uname,
 } from "../../../utils/shellCommands";
 import { git } from "../../../utils/shellGit";
+import { HelpBlocks } from "../HelpBlocks";
 import { BtopScreen } from "./btop";
 import { CurlOutput } from "./curl";
 import { curl, printed } from "./download";
@@ -100,7 +100,7 @@ export const PROGRAMS: readonly Program[] = [
     name: "help",
     summary: "list every command",
     section: "Shell",
-    run: ({ commands }) => help(commands),
+    run: ({ commands }) => <HelpBlocks commands={commands} />,
   },
   {
     name: "ls",

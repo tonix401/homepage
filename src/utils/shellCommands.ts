@@ -429,15 +429,31 @@ export interface CommandInfo {
   hidden?: boolean;
 }
 
+/** The line under `help`'s list: the keys the shell answers to. */
+export const HELP_FOOTER =
+  "Tab completes · → or Tab takes the grey suggestion · ↑ ↓ history · Ctrl+L clears · q quits btop and jizi";
+
 /**
- * `help`: every command and what it does, straight from the registry, so a
- * command cannot be added without being listed. Grouped by section, sorted by
- * name in each, the summaries lined up across all of them.
+ * What `help` lists: the visible commands under their section, in the
+ * sections' order, sorted by name in each. A section with none is left out.
+ */
+export function helpSections(
+  commands: readonly CommandInfo[],
+): { section: Section; commands: CommandInfo[] }[] {
+  const sorted = commands.filter((c) => !c.hidden).sort((a, b) => a.name.localeCompare(b.name));
+  return SECTIONS.map((section) => ({ section, commands: sorted.filter((c) => c.section === section) })).filter(
+    (s) => s.commands.length > 0,
+  );
+}
+
+/**
+ * `help` as plain lines: every command and what it does, straight from the
+ * registry, so a command cannot be added without being listed. Grouped by
+ * section, sorted by name in each, the summaries lined up across all of them.
+ * Kitty draws the same sections as blocks (`HelpBlocks`).
  */
 export function help(commands: readonly CommandInfo[]): Line[] {
-  const listed = commands.filter((c) => !c.hidden);
-  const width = Math.max(...listed.map((c) => c.name.length));
-  const sorted = [...listed].sort((a, b) => a.name.localeCompare(b.name));
+  const width = Math.max(...commands.filter((c) => !c.hidden).map((c) => c.name.length));
   const row = (c: CommandInfo): Line => [
     { text: c.featured ? "* " : "  ", tone: "primary", bold: c.featured },
     { text: c.name.padEnd(width), tone: "primary", bold: c.featured },
@@ -446,11 +462,12 @@ export function help(commands: readonly CommandInfo[]): Line[] {
     ...(c.aliases?.length ? [{ text: ` (also ${c.aliases.join(", ")})`, tone: "dim" as const }] : []),
   ];
   return [
-    ...SECTIONS.flatMap((section) => {
-      const listed = sorted.filter((c) => c.section === section);
-      return listed.length ? [line(`${section}:`, "bold"), ...listed.map(row), []] : [];
-    }),
-    line("Tab completes · → or Tab takes the grey suggestion · ↑ ↓ history · Ctrl+L clears · q quits btop and jizi", "dim"),
+    ...helpSections(commands).flatMap(({ section, commands: listed }) => [
+      line(`${section}:`, "bold"),
+      ...listed.map(row),
+      [],
+    ]),
+    line(HELP_FOOTER, "dim"),
   ];
 }
 

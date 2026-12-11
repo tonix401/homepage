@@ -145,6 +145,60 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * `help`: a box per section, a row to a line. Each box is as wide as its
+ * longest row (`--help-row`, worked out by `HelpBlocks`) and they wrap onto
+ * new lines as the window narrows, but never more than three to a line: no box
+ * is narrower than a third of the row. A window too narrow for a box clips
+ * its rows.
+ */
+.kitty-help {
+  --help-gap: 1.5ch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--help-gap);
+  /* Boxes on one line are as tall as the tallest of them. */
+  align-items: stretch;
+  /* Room above for the titles that sit on the top border. */
+  margin: 0.5lh 0 1lh;
+}
+
+.kitty-help-block {
+  border: 1px solid var(--theme-outline);
+  border-radius: 6px;
+  padding: 0 1.5ch 0.5lh;
+  --help-box: calc(var(--help-row) + 3ch + 2px);
+  flex: 1 1 var(--help-box);
+  min-width: max(var(--help-box), calc((100% - 2 * var(--help-gap)) / 3));
+  max-width: 100%;
+}
+
+.kitty-help-title {
+  font: inherit;
+  /* The title sits on the top border, as a fieldset's legend does. */
+  width: max-content;
+  margin: -0.5lh 0 0.25lh -0.5ch;
+  padding: 0 0.5ch;
+  background: var(--term-bg);
+}
+
+.kitty-help-list {
+  overflow: hidden;
+}
+
+.kitty-help-list,
+.kitty-help-list dt,
+.kitty-help-list dd {
+  margin: 0;
+}
+
+.kitty-help-row {
+  display: grid;
+  grid-template-columns: var(--help-name) 1fr;
+  column-gap: 1ch;
+  white-space: nowrap;
+}
+
 /* starship's default blank line before every prompt but the first. */
 .kitty-block + .kitty-block {
   margin-top: 1lh;
