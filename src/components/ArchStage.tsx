@@ -8,6 +8,9 @@
  * one arriving and the one leaving — which is the whole reason this sits
  * between `App` and `ArchStrip` rather than inside either.
  *
+ * Both strips are mounted fresh: a window's component is made again each time
+ * its workspace returns, so state it must keep lives in `utils/windowState.ts`.
+ *
  * The departing strip renders the windows of a workspace that is no longer the
  * current one. `App` therefore builds a handle for every window the desktop
  * holds, not just the visible ones, or these would slide off as empty boxes.

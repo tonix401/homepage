@@ -24,6 +24,7 @@ import {
 } from "./utils/desktop";
 import { loadDesktop, saveDesktop } from "./utils/session";
 import { shortcutFor } from "./utils/shortcuts";
+import { forgetWindowsExcept } from "./utils/windowState";
 import { decodeDesktop, encodeDesktop, historyMode } from "./utils/urlState";
 import { genieInto, snapshotWindow, type WindowSnapshot } from "./utils/genie";
 import {
@@ -273,6 +274,10 @@ function App() {
       ),
     [desktop.windows, handleFocus],
   );
+
+  // A window's own state (`utils/windowState.ts`) goes with the window, however
+  // it was closed: the button, a shortcut, `exit`, or Back to an earlier desktop.
+  useEffect(() => forgetWindowsExcept(Object.keys(desktop.windows)), [desktop.windows]);
 
   // Ctrl+Enter opens kitty and Ctrl+Q closes the focused window; Ctrl+Space
   // belongs to the launcher, which `ArchDesktop` owns.

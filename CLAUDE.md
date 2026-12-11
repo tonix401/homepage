@@ -499,6 +499,21 @@ pointed at and must not steal focus from the window just opened. A press
 focuses too, for touch, on the capture phase and without preventing anything,
 so the control underneath still gets its click.
 
+**A window's component does not outlive its workspace.** `ArchStage` keys the
+strip by workspace, so every window of a workspace is unmounted when you leave
+it and mounted fresh when you return. State that must survive that lives in
+`src/utils/windowState.ts`, not in `useState`: `useWindowState(handle.id, key,
+init)` is `useState` backed by a store keyed by window id, and `init` runs once
+per window. Its setters outlive the component, so a command still running when
+its workspace leaves the screen (kitty's `curl`) finishes and writes its result
+there. Work that must stop with the window registers `onWindowClosed`, and
+`App` calls `forgetWindowsExcept` whenever `desktop.windows` changes, which
+drops the state of a closed window however it was closed. Nothing is stored:
+a reload starts every window over. Kitty keeps its folder, scrollback, history,
+prompt and running command this way; the ↑ walk position, the drag highlight
+and the scroll position are local and start over. An app with state worth
+keeping (the browser's trail, say) can do the same.
+
 **Keyboard shortcuts** are global, like a compositor's: Ctrl+Enter opens kitty,
 Ctrl+Q closes the focused window (through its handle, so the genie runs), and
 Ctrl+Space opens the launcher in the middle of the screen, or closes it. Alt

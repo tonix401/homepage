@@ -8,8 +8,10 @@
  * screen does. That program's command line is the window's payload
  * (`parseArg` in `utils/shell.ts`), so a reload comes back to it, and the
  * launcher's btop and jīzǐ are this window opened on theirs. The working
- * folder, the scrollback and the history are the window's own state, and a
- * reload starts them over. Only the last `SCROLLBACK` lines are kept.
+ * folder, the scrollback and the history are the window's own state
+ * (`utils/windowState.ts`): they stay when the window's workspace goes off
+ * screen and comes back, a command such as `curl` keeps running meanwhile, and
+ * a reload starts them over. Only the last `SCROLLBACK` lines are kept.
  *
  * The prompt is a real `<input>`, so typing, pasting and a phone's keyboard
  * all work. It is unmounted while a full-screen program runs, because those
@@ -35,6 +37,7 @@ import "./Kitty.css";
 import { Icon } from "../../components/Icon";
 import { WindowButtons } from "../../components/WindowButtons";
 import { useTree } from "../../utils/fileStore";
+import { onWindowClosed, useWindowState } from "../../utils/windowState";
 import { carriesFiles } from "../../utils/drop";
 import {
   USER,
@@ -98,6 +101,9 @@ const SCROLLBACK = 2000;
 const PROMPT_ROWS = 2;
 /** What an output that is an element (fastfetch, `curl`'s meter, an image) counts as, as it has no lines to count. */
 const ELEMENT_ROWS = 16;
+
+/** The next block's id: one count for every window, so an id is never reused in a window's scrollback. */
+let nextBlockId = 1;
 
 const freshPrompt = (ok = true): PromptState => ({ ok, time: promptTime(new Date()) });
 
@@ -170,25 +176,32 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
   const Screen = program?.Screen;
 
   const tree = useTree();
-  const [cwd, setCwd] = useState("");
-  const [input, setInput] = useState("");
-  const [typed, setTyped] = useState<string[]>([]);
-  const [prompt, setPrompt] = useState(() => freshPrompt());
+  // The shell's state is the window's, not this component's: the component is
+  // made again each time its workspace comes back on screen.
+  const id = handle.id;
+  const [cwd, setCwd] = useWindowState(id, "cwd", () => "");
+  const [input, setInput] = useWindowState(id, "input", () => "");
+  const [typed, setTyped] = useWindowState<string[]>(id, "typed", () => []);
+  const [prompt, setPrompt] = useWindowState(id, "prompt", () => freshPrompt());
   // `null` until the prompt first shows: a window opened on btop greets you
   // when you quit it, not underneath it.
-  const [blocks, setBlocks] = useState<Block[] | null>(() => (Screen ? null : [greeting(0)]));
-  const nextId = useRef(1);
-  const [busy, setBusy] = useState<Busy | null>(null);
+  const [blocks, setBlocks] = useWindowState<Block[] | null>(id, "blocks", () =>
+    Screen ? null : [greeting(0)],
+  );
+  const [busy, setBusy] = useWindowState<Busy | null>(id, "busy", () => null);
   const [dropping, setDropping] = useState(false);
   /** Where ↑ has walked to in the history, and the line it was walked away from. */
   const walk = useRef<{ at: number; draft: string } | null>(null);
 
-  const append = useCallback((block: Omit<Block, "id" | "rows">, outputRows = 0) => {
-    const id = nextId.current++;
-    const rows = PROMPT_ROWS + outputRows;
-    setBlocks((b) => trimScrollback([...(b ?? []), { ...block, id, rows }], SCROLLBACK));
-    return id;
-  }, []);
+  const append = useCallback(
+    (block: Omit<Block, "id" | "rows">, outputRows = 0) => {
+      const blockId = nextBlockId++;
+      const rows = PROMPT_ROWS + outputRows;
+      setBlocks((b) => trimScrollback([...(b ?? []), { ...block, id: blockId, rows }], SCROLLBACK));
+      return blockId;
+    },
+    [setBlocks],
+  );
 
   const setArgs = useCallback(
     (args: string[]) => {
@@ -200,9 +213,9 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
   const exit = useCallback(() => {
     handle.setArg(null);
     setPrompt(freshPrompt());
-    const id = nextId.current++;
-    setBlocks((b) => b ?? [greeting(id)]);
-  }, [handle]);
+    const blockId = nextBlockId++;
+    setBlocks((b) => b ?? [greeting(blockId)]);
+  }, [handle, setBlocks, setPrompt]);
 
   /**
    * Runs a command line typed at `shell.prompt`, with `shell.typed` before it
@@ -258,14 +271,18 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
       return next(!status.failed);
     }
     const outputRows = isValidElement(result) ? ELEMENT_ROWS : (result?.length ?? 0);
-    const id = append({ ...block, output: isValidElement(result) ? result : result ? <Lines lines={result} /> : null }, outputRows);
+    const blockId = append({ ...block, output: isValidElement(result) ? result : result ? <Lines lines={result} /> : null }, outputRows);
     const { job } = waited;
     if (!job) return next(!status.failed);
     // The next prompt is drawn when the command is done, not when it started.
-    setBusy({ block: id, controller, status });
+    // The command goes on while the window is off screen on another workspace
+    // (its result lands in the window's state); closing the window stops it.
+    setBusy({ block: blockId, controller, status });
+    const stopOnClose = onWindowClosed(id, () => controller.abort());
     return job
       .catch(() => (status.failed = true))
       .then(() => {
+        stopOnClose();
         setBusy(null);
         const drawn = next(!status.failed);
         return controller.signal.aborted ? null : drawn;
@@ -273,7 +290,8 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
   }
 
   // Ctrl+C stops the command the shell is waiting for; the prompt is gone
-  // meanwhile, so the window listens. Closing the window stops it too.
+  // meanwhile, so the window listens. Closing the window stops it too
+  // (`onWindowClosed`, in `run`).
   useEffect(() => {
     if (!busy || !focused) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -286,8 +304,7 @@ export function KittyApp({ arg, focused, maximized, handle, desktop }: AppRender
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [busy, focused]);
-  useEffect(() => () => busy?.controller.abort(), [busy]);
+  }, [busy, focused, setBlocks]);
 
   /**
    * Files dropped at the prompt are fetched into the working folder by
