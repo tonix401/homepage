@@ -23,6 +23,7 @@ import {
   type WorkspaceLanguage,
 } from "./utils/desktop";
 import { loadDesktop, saveDesktop } from "./utils/session";
+import { shortcutFor } from "./utils/shortcuts";
 import { decodeDesktop, encodeDesktop, historyMode } from "./utils/urlState";
 import { genieInto, snapshotWindow, type WindowSnapshot } from "./utils/genie";
 import {
@@ -272,6 +273,21 @@ function App() {
       ),
     [desktop.windows, handleFocus],
   );
+
+  // Ctrl+Enter opens kitty and Ctrl+Q closes the focused window; Ctrl+Space
+  // belongs to the launcher, which `ArchDesktop` owns.
+  const focusedId = focused?.id ?? null;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const shortcut = shortcutFor(event);
+      if (shortcut === "kitty") handleLaunch("kitty", null);
+      else if (shortcut === "close" && focusedId) handles.get(focusedId)?.close();
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleLaunch, handles, focusedId]);
 
   const renderWindow = useCallback(
     (window: WindowRecord) => {

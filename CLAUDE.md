@@ -499,6 +499,16 @@ pointed at and must not steal focus from the window just opened. A press
 focuses too, for touch, on the capture phase and without preventing anything,
 so the control underneath still gets its click.
 
+**Keyboard shortcuts** are global, like a compositor's: Ctrl+Enter opens kitty,
+Ctrl+Q closes the focused window (through its handle, so the genie runs), and
+Ctrl+Space opens the launcher in the middle of the screen, or closes it. Alt
+does the same with each key, for a browser or input method that keeps the Ctrl
+one (Firefox quits on Ctrl+Q). Which
+key means what is `shortcutFor` in `src/utils/shortcuts.ts`; `App` acts on the
+first two and `ArchDesktop` on the third, and any of them closes an open
+launcher. Inside the launcher Tab and Shift+Tab walk the rows like the arrows.
+Ctrl or Alt, one of them: with Shift or Meta, or both, the key stays the browser's or an app's.
+
 **Closing a window pours it into the launcher**, the bar's window-title
 segment (`data-launcher`), like macOS's genie into the Dock. The desktop still
 closes the window at once and the survivors FLIP on the same frame; what flies

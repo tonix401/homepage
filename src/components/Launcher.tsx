@@ -4,7 +4,8 @@
  * picker as a submenu beside it. It opens where it was asked for — at the
  * pointer for a right-click on the desktop, just under the bar's launcher
  * segment for a click on that — and is moved back inside wherever it would
- * run off the screen (`placeMenu`).
+ * run off the screen (`placeMenu`). Ctrl+Space opens it in the middle of the
+ * screen instead (`at` is `"center"`).
  *
  * It is a native `<dialog>` opened with `showModal()`, which is where Escape,
  * the focus trap and the inertness of the desktop behind it come from. The
@@ -28,12 +29,15 @@ import { PALETTES } from "../themes/palettes";
 import { type ThemeId } from "../themes/theme";
 import { SUBJECTS, type SubjectId } from "../themes/subjects";
 import { subjectIconUrl } from "../themes/wallpaper";
-import { placeMenu, type Point } from "../utils/menuPlacement";
+import { centerMenu, placeMenu, type Point } from "../utils/menuPlacement";
 import { PickerMenu, type SubmenuAnchor } from "./PickerMenu";
 
 interface LauncherProps {
-  /** Where the menu opens, before it is kept on screen; `null` when it is closed. */
-  at: Point | null;
+  /**
+   * Where the menu opens, before it is kept on screen; `"center"` for the
+   * middle of the screen, `null` when it is closed.
+   */
+  at: Point | "center" | null;
   theme: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
   subject: SubjectId;
@@ -126,7 +130,7 @@ export function Launcher({ at, onClose, ...menu }: LauncherProps) {
     >
       {/* Mounted only while open, and keyed by where, so the highlight and
           any open submenu start fresh each time. */}
-      {at && <LauncherMenu key={`${at.x},${at.y}`} at={at} onClose={onClose} {...menu} />}
+      {at && <LauncherMenu key={at === "center" ? at : `${at.x},${at.y}`} at={at} onClose={onClose} {...menu} />}
     </dialog>
   );
 }
@@ -139,9 +143,9 @@ function LauncherMenu({
   onSubjectChange,
   onLaunch,
   onClose,
-}: LauncherProps & { at: Point }) {
+}: LauncherProps & { at: Point | "center" }) {
   const [active, setActive] = useState(0);
-  const [place, setPlace] = useState<Point>(at);
+  const [place, setPlace] = useState<Point>(at === "center" ? { x: 0, y: 0 } : at);
   // Which submenu is open and where it hangs from; `focus` when the keyboard
   // opened it, so the keys go on into it. Hovering opens one without taking
   // the keys away from this menu.
@@ -157,13 +161,9 @@ function LauncherMenu({
   useLayoutEffect(() => {
     const el = list.current;
     if (!el) return;
-    setPlace(
-      placeMenu(
-        at,
-        { width: el.offsetWidth, height: el.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-      ),
-    );
+    const size = { width: el.offsetWidth, height: el.offsetHeight };
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    setPlace(at === "center" ? centerMenu(size, view) : placeMenu(at, size, view));
   }, [at]);
 
   useEffect(() => list.current?.focus(), []);
@@ -207,13 +207,19 @@ function LauncherMenu({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    // Ctrl or Alt with Space or Enter is the desktop's, not a row being chosen.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const last = ENTRIES.length - 1;
     const move = (to: number) => {
       setActive(to);
       if (submenu) closeSubmenu();
     };
-    if (event.key === "ArrowDown") move(active === last ? 0 : active + 1);
-    else if (event.key === "ArrowUp") move(active === 0 ? last : active - 1);
+    // Tab walks the rows like the arrows do; the dialog's own focus trap
+    // would otherwise take it off the menu.
+    const forward = event.key === "ArrowDown" || (event.key === "Tab" && !event.shiftKey);
+    const back = event.key === "ArrowUp" || (event.key === "Tab" && event.shiftKey);
+    if (forward) move(active === last ? 0 : active + 1);
+    else if (back) move(active === 0 ? last : active - 1);
     else if (event.key === "Home") move(0);
     else if (event.key === "End") move(last);
     else if (event.key === "Enter" || event.key === " ") choose(selected, rowOf(selected), true);

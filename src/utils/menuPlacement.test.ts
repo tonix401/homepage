@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { placeMenu, placeSubmenu } from "./menuPlacement";
+import { centerMenu, placeMenu, placeSubmenu } from "./menuPlacement";
 
 const view = { width: 1000, height: 800 };
 const menu = { width: 200, height: 300 };
@@ -23,6 +23,12 @@ describe("placeMenu", () => {
       x: 8,
       y: 8,
     });
+  });
+});
+
+describe("centerMenu", () => {
+  it("puts the menu in the middle of the screen", () => {
+    expect(centerMenu(menu, view)).toEqual({ x: 400, y: 250 });
   });
 });
 

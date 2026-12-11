@@ -31,6 +31,11 @@ export function placeMenu(at: Point, menu: Size, view: Size, margin = MENU_MARGI
   };
 }
 
+/** The point that puts a menu in the middle of the screen. */
+export function centerMenu(menu: Size, view: Size): Point {
+  return { x: (view.width - menu.width) / 2, y: (view.height - menu.height) / 2 };
+}
+
 /**
  * A submenu opens beside the row that leads to it, its first row level with
  * that one: to the right of the menu, overlapping its border by `overlap`, or

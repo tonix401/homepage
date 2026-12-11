@@ -5,6 +5,7 @@ import { Launcher } from "./Launcher";
 import { AwardToasts } from "./AwardToasts";
 import { type WorkspaceLanguage } from "../utils/desktop";
 import { type Point } from "../utils/menuPlacement";
+import { shortcutFor } from "../utils/shortcuts";
 import { type AppId } from "../apps/ids";
 import { WallpaperCat } from "./WallpaperCat";
 import { setCatFrameInterval } from "../cat/wallpaperCat";
@@ -67,7 +68,7 @@ export function ArchDesktop({
 }: ArchDesktopProps) {
   // Where the launcher menu is open, or `null`. Desktop chrome and nothing
   // else: it is not worth a history entry, and a reload should not reopen it.
-  const [launcherAt, setLauncherAt] = useState<Point | null>(null);
+  const [launcherAt, setLauncherAt] = useState<Point | "center" | null>(null);
   // Followed live, so turning on reduced motion stops the cat at once.
   const still = useSyncExternalStore(watchReducedMotion, prefersReducedMotion);
   // Windows cover most of the cat, so it only needs 10 fps there.
@@ -93,6 +94,20 @@ export function ArchDesktop({
 
   // Stable, since the launcher listens for resizes with it while it is open.
   const closeLauncher = useCallback(() => setLauncherAt(null), []);
+
+  // Ctrl+Space opens the launcher in the middle of the screen, or closes it.
+  // Any other desktop shortcut closes it too: the window it acts on is
+  // behind the menu, which would otherwise be left hanging over the change.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const shortcut = shortcutFor(event);
+      if (!shortcut) return;
+      event.preventDefault();
+      setLauncherAt(shortcut === "launcher" ? (at) => (at === null ? "center" : null) : null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
     <div className={`arch-desktop${fullscreen ? " arch-desktop--fullscreen" : ""}`} onContextMenu={openOnBackground}>
